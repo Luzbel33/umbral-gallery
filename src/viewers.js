@@ -4,6 +4,7 @@ import { readBounded, suffix, typeLabels } from "./formats.js";
 import { mediaLink } from "./media-link.js";
 import { stopMedia } from "./media-focus.js";
 import { workLine } from "./installation.js";
+import { showImage } from "./image-view.js";
 import { icon } from "./icons.js";
 function tableRows(text, sep) {
   const rows = [];
@@ -90,7 +91,8 @@ export async function openPiece(w) {
       cleanup = () => el.querySelector("iframe")?.remove();
       return;
     }
-    if (["image", "audio", "video"].includes(w.type)) {
+    if (w.type === "image") return showImage(el,w,controller.signal);
+    if (["audio", "video"].includes(w.type)) {
       el.innerHTML = media(w);
       return;
     }

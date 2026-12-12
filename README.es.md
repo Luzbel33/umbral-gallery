@@ -34,6 +34,10 @@ La interfaz sigue el idioma principal del navegador. Podés cambiar entre españ
 
 Entrá al patio desde el menú en modo web o 3D. También podés activar **Caminar en compañía** en una exposición. Los visitantes que se suman comparten grupo, posiciones y chat. Con cuenta podés escribir y habilitar la voz. Al escuchar, el micrófono queda apagado hasta que mantenés presionado **Mantené para hablar**. Soltar el control, cambiar de ventana o llegar al límite de una intervención detiene la captura. El servidor reenvía el audio a oyentes del mismo grupo mediante canales privados. La aplicación no guarda grabaciones. Los últimos mensajes de los 15 minutos recientes se muestran en el grupo.
 
+En el recorrido, **H** oculta los controles, **E** abre la obra cercana y **T** abre la charla del grupo. Las etiquetas de cada avatar muestran quién habla. Al cerrar el panel se corta la captura y podés seguir escuchando. La vista ampliada admite rueda, pellizco, arrastre, teclas **+** y **−**, y **0** para volver al encuadre inicial.
+
+**Pulso de la galería** muestra navegadores activos en los últimos 90 segundos. Las pestañas que comparten almacenamiento usan una clave aleatoria temporal. La última pestaña visible que se actualiza determina la zona (web, salas 3D o patio). La función pública devuelve sólo los tres totales. La tabla privada no contiene cuentas ni salas, y descarta registros vencidos al recibir el siguiente pulso. Se limita a 4096 entradas y no aporta un histórico de personas únicas.
+
 El cupo global es de 120 visitas sociales, de a seis por grupo. Al llenarse se conserva la visita individual. La capacidad observada, el coste de las descargas y los presupuestos de la voz están en el [informe de pruebas de carga](CAPACIDAD.md).
 
 ### Verificar el almacenamiento y la reproducción

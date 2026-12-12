@@ -1,6 +1,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { fitOut } from "./scenography.js";
 import { art } from "./catalog.js";
 import { sculpture } from "./architecture.js";
 import { readBounded } from "./formats.js";
@@ -20,15 +21,15 @@ const settings = {
     ],
   },
   intervalos: {
-    eye: [1.4, 1.72, 4.7],
+    eye: [0, 1.52, 6.4],
     at: [0, 2.8, -8.4],
     blocks: [-4.4, 4.4].flatMap((x) =>
       [0.7, 3.5].map((z) => [x - 1.6, x + 1.6, z - 0.7, z + 0.93]),
     ),
   },
   estratos: {
-    eye: [-1.55, 1.72, 2.6],
-    at: [0.55, 2.46, -8.6],
+    eye: [-1.55, 1.72, 1.7],
+    at: [0.25, 2.32, -8.6],
     blocks: [[-6.5, -2.3, 2.97, 4.53]],
   },
   orbital: {
@@ -55,11 +56,19 @@ function release(root) {
   }
   for (const geo of geometries) geo.dispose();
 }
-export function exhibition(scene, renderer, camera, room, invalidate) {
+export function exhibition(
+  scene,
+  renderer,
+  camera,
+  room,
+  invalidate,
+  economical,
+) {
   const config = settings[room.id],
     group = new T.Group(),
     targets = [],
     controller = new AbortController();
+  const finish = fitOut(group, room.id, renderer, economical);
   const hitMaterial = new T.MeshBasicMaterial({ visible: false });
   let environment, film, screen, frameCallback;
   function lettering(work, x, y, z, width, bright) {
@@ -91,7 +100,7 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
     room.works.forEach((w, i) =>
       lettering(w, [-4.86, 0, 4.86][i] + 0.65, 0.75, -8.926, 1.55, true),
     );
-  let recordFace;
+  let recordFace, context, analyzer, bars;
   if (room.id === "frecuencia") {
     const c = document.createElement("canvas");
     c.width = c.height = 320;
@@ -138,7 +147,7 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
         new T.MeshBasicMaterial({
           map: tex,
           toneMapped: false,
-          color: 0xf4ede0,
+          color: 0xffffff,
         }),
       );
       screen.position.set(0, 3, -8.395);
@@ -168,6 +177,13 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
     return true;
   }
   scene.add(group, new T.HemisphereLight(0xffe7cc, 0x8f837f, 1.4));
+  if (room.id !== "orbital") {
+    const key = new T.DirectionalLight(0xffedda, 2.35);
+    key.position.set(-3, 5, 4);
+    const rim = new T.DirectionalLight(0xd5e4ff, 1.8);
+    rim.position.set(3, 2, -5);
+    scene.add(key, rim);
+  }
   scene.background = new T.Color(
     room.id === "intervalos" ? 0x211618 : 0x24252a,
   );
@@ -197,8 +213,8 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
     const piece = new T.Mesh(
       sculpture(),
       new T.MeshStandardMaterial({
-        color: 0xb9814a,
-        roughness: 0.22,
+        color: 0xb4733a,
+        roughness: 0.155,
         metalness: 0.88,
         side: T.DoubleSide,
       }),
@@ -236,17 +252,21 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
   if (room.id === "estratos") {
     const loader = new T.TextureLoader();
     room.works.forEach((work, i) =>
-      loader.load(work.preview, (texture) => {
+      loader.load(work.url, (texture) => {
         if (controller.signal.aborted) {
           texture.dispose();
           return;
         }
         texture.colorSpace = T.SRGBColorSpace;
+        texture.anisotropy = Math.min(
+          8,
+          renderer.capabilities.getMaxAnisotropy(),
+        );
         const print = new T.Mesh(
           new T.PlaneGeometry(3.02, 3.02),
           new T.MeshBasicMaterial({
             map: texture,
-            color: 0xf7f3e9,
+            color: 0xffffff,
             toneMapped: false,
           }),
         );
@@ -272,19 +292,18 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
         if (!o.isMesh) return;
         const old = o.material;
         const map = old.emissiveMap || old.map;
+        if (map)
+          map.anisotropy = Math.min(
+            4,
+            renderer.capabilities.getMaxAnisotropy(),
+          );
         if (!map) textured = false;
         o.material = new T.MeshBasicMaterial({
           map,
           side: old.side,
           toneMapped: false,
         });
-        o.material.color.setScalar(
-          room.id === "intervalos"
-            ? 0.46
-            : room.id === "estratos"
-              ? 0.77
-              : 0.86,
-        );
+        finish.light(o.material);
         old.dispose();
       });
       if (!textured) {
@@ -296,10 +315,35 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
     });
   return {
     ready,
+    listen(audio) {
+      if (!recordFace || !window.AudioContext) return;
+      // Only connect the same-origin recording. Remote tracks keep native playback.
+      context ??= new AudioContext();
+      void context.resume().catch(() => {});
+      if (analyzer) return;
+      analyzer = context.createAnalyser();
+      analyzer.fftSize = 512;
+      analyzer.smoothingTimeConstant = 0.71;
+      bars = new Uint8Array(analyzer.frequencyBinCount);
+      context.createMediaElementSource(audio).connect(analyzer);
+      analyzer.connect(context.destination);
+      audio.addEventListener(
+        "pause",
+        () => {
+          finish.spectrum(null);
+          invalidate();
+        },
+        { signal: controller.signal },
+      );
+    },
     rotateRecord(seconds) {
       if (!recordFace || seconds == null) return false;
       const angle = (-Math.floor(seconds * 15) / 15) * ((Math.PI * 10) / 9);
       if (recordFace.rotation.z === angle) return false;
+      if (analyzer) {
+        analyzer.getByteFrequencyData(bars);
+        finish.spectrum(bars);
+      }
       recordFace.rotation.z = angle;
       return true;
     },
@@ -310,12 +354,14 @@ export function exhibition(scene, renderer, camera, room, invalidate) {
     portal: new T.Vector3(0, 1.5, 8.6),
     dispose() {
       controller.abort();
+      if (context) void context.close().catch(() => {});
       if (film) {
         film.pause();
         film.removeAttribute("src");
         film.load();
         film.cancelVideoFrameCallback?.(frameCallback || 0);
       }
+      finish.dispose();
       release(group);
       hitMaterial.dispose();
       environment?.dispose();

@@ -1,6 +1,7 @@
 import { t } from "./i18n.js";
-import * as T from "three";
 import { joinMeeting } from "./meeting.js";
+import { visitor } from "./avatar.js";
+
 export async function joinVisitors(
   room,
   scene,
@@ -8,80 +9,81 @@ export async function joinVisitors(
   yaw,
   onStatus,
   onEnd,
-  roomScale = 1,
+  roomScale,
+  canMove,
 ) {
-  const avatars = new Map(),
-    body = new T.CapsuleGeometry(0.18, 0.65, 3, 8),
-    head = new T.SphereGeometry(0.15, 10, 8),
-    mat = new T.MeshStandardMaterial({ color: 0xc6dda2, roughness: 0.65 });
-  let dirty = false;
+  const avatars = new Map();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let dirty = false,
+    arriving = true;
   function clear() {
-    for (const p of avatars.values()) scene.remove(p.obj);
+    for (const avatar of avatars.values()) avatar.dispose();
     avatars.clear();
-    body.dispose();
-    head.dispose();
-    mat.dispose();
   }
-  let meeting;
-  try {
-    meeting = await joinMeeting(
-      room,
-      () => ({
-        x: position.x / roomScale,
-        z: position.z / roomScale,
-        a: yaw(),
-      }),
-      (peers, count) => {
-        const ids = new Set(peers.map((p) => p.id));
-        for (const [id, p] of avatars)
-          if (!ids.has(id)) {
-            scene.remove(p.obj);
-            avatars.delete(id);
-            dirty = true;
-          }
-        for (const p of peers) {
-          let a = avatars.get(p.id);
-          if (!a) {
-            const obj = new T.Group(),
-              b = new T.Mesh(body, mat),
-              h = new T.Mesh(head, mat);
-            b.position.y = 0.88;
-            h.position.y = 1.48;
-            obj.add(b, h);
-            obj.position.set(p.x * roomScale, 0, p.z * roomScale);
-            scene.add(obj);
-            a = { obj, to: new T.Vector3() };
-            avatars.set(p.id, a);
-            dirty = true;
-          }
-          a.to.set(p.x * roomScale, 0, p.z * roomScale);
-          if (a.obj.rotation.y !== p.a) {
-            a.obj.rotation.y = p.a;
-            dirty = true;
+  function sync(peers, count) {
+    const ids = new Set(peers.map((p) => p.id));
+    for (const [id, avatar] of avatars) {
+      if (!ids.has(id)) {
+        avatar.dispose();
+        avatars.delete(id);
+        dirty = true;
+      }
+    }
+    // Stagger the new arrival only if another person is in the entrance.
+    if (arriving && peers.length) {
+      const free = (x, z) =>
+        peers.every(
+          (p) => Math.hypot(p.x * roomScale - x, p.z * roomScale - z) > 1,
+        );
+      if (!free(position.x, position.z)) {
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6 + yaw();
+          const x = position.x + 2 * Math.sin(a),
+            z = position.z + 2 * Math.cos(a);
+          if (free(x, z) && canMove(x, z)) {
+            position.set(x, position.y, z);
+            break;
           }
         }
-        onStatus(`${t("En compañía ·")} ` + count);
-      },
-      () => {
-        clear();
-        onEnd();
-      },
-    );
-  } catch (e) {
-    clear();
-    throw e;
+      }
+    }
+    arriving = false;
+    for (const peer of peers) {
+      let avatar = avatars.get(peer.id);
+      if (!avatar) {
+        avatar = visitor(peer);
+        avatar.root.position.set(peer.x * roomScale, 0, peer.z * roomScale);
+        scene.add(avatar.root);
+        avatars.set(peer.id, avatar);
+        dirty = true;
+      }
+      avatar.to.set(peer.x * roomScale, 0, peer.z * roomScale);
+      avatar.yaw = peer.a;
+    }
+    onStatus(t("En compañía ·") + " " + count);
   }
+  const meeting = await joinMeeting(
+    room,
+    () => ({
+      x: position.x / roomScale,
+      z: position.z / roomScale,
+      a: yaw(),
+    }),
+    sync,
+    () => {
+      clear();
+      onEnd();
+    },
+  );
   return {
-    mount: meeting.mount,
-    unmount: meeting.unmount,
+    ...meeting,
     tick(time, dt) {
       let changed = dirty;
       dirty = false;
-      for (const a of avatars.values())
-        if (a.obj.position.distanceToSquared(a.to) > 0.0001) {
-          a.obj.position.lerp(a.to, 1 - Math.exp(-4 * dt));
+      for (const [id, avatar] of avatars) {
+        if (avatar.tick(dt, position, meeting.speaking(id), reduced.matches))
           changed = true;
-        }
+      }
       return changed;
     },
     dispose() {

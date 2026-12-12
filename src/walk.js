@@ -10,7 +10,10 @@ import { courtyard } from "./courtyard.js";
 import { icon } from "./icons.js";
 import { $, esc, dialog, panel, toast, failure } from "./ui.js";
 import "./walk.css";
-export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) {
+export function enterWalk(
+  room,
+  { exit, openPiece, login, canEdit, openFiles },
+) {
   const main = $("#main");
   const economical =
     (navigator.deviceMemory || 8) <= 4 ||
@@ -22,9 +25,9 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
   });
   document.body.classList.add("walking");
   main.innerHTML = `<section id="walk" aria-label="${t("Recorrido 3D de")} ${esc(room.title)}"><div id="viewport" tabindex="0" aria-label="${t("WASD o flechas")}"></div>
-    <div class="walk-top"><button id="leave" class="hud-btn">${icon("back")} <span>${t("Modo web")}</span></button><div class="walk-title">${esc(room.title)}<small>${esc(room.artist)}</small></div><button class="hud-btn" id="artist-card">${icon(room.id === "patio" ? "headphones" : "user")} <span>${t(room.id === "patio" ? "Música y créditos" : "Artista y redes")}</span></button><button class="hud-btn" id="visits" aria-pressed="false">${icon("users")} <span>${t("Caminar en compañía")}</span></button>
+    <div class="walk-top"><button id="leave" class="hud-btn">${icon("back")} <span>${t("Modo web")}</span></button><div class="walk-title"><strong>${esc(room.title)}</strong><small>${esc(room.artist)}</small></div><button class="hud-btn" id="artist-card">${icon(room.id === "patio" ? "headphones" : "user")} <span>${t(room.id === "patio" ? "Música y créditos" : "Artista y redes")}</span></button><button class="hud-btn" id="visits" aria-pressed="false">${icon("users")} <span>${t("Caminar en compañía")}</span></button>
     ${room.music ? `<button class="hud-btn" id="sound" aria-label="${t("Activar música")}" aria-pressed="false">${icon("mute")} <span>${t("Música")}</span></button>` : ""}<button class="hud-btn" id="help" aria-label="${t("Controles de movimiento")}">${icon("help")}</button></div>
-    <div class="walk-bottom">${canEdit ? `<button class="hud-btn" id="edit-installation">${icon("palette", 16)} ${t("Editar en 3D")}</button>` : ""}<div class="walk-hint">${icon("move", 15)} ${t("WASD o flechas")} <b>·</b> ${t("Mové el mouse para mirar")}</div><button id="free-look" class="hud-btn">${icon("scan")} ${t("Mirar sin bordes")}</button><button id="inspect" class="primary" hidden>${icon("eye")} ${t("Ver obra")}</button></div>
+    <div class="walk-bottom">${canEdit ? `<button class="hud-btn" id="edit-installation">${icon("palette", 16)} ${t("Editar en 3D")}</button>` : ""}<div class="walk-hint">${icon("move", 15)} ${t("WASD o flechas")} <b>·</b> ${t("Mové el mouse para mirar")}</div><button id="free-look" class="hud-btn">${icon("scan")} <span>${t("Mirar sin bordes")}</span></button><button id="inspect" class="primary" hidden>${icon("eye")} ${t("Ver obra")}</button></div>
     <div class="joystick" role="group" aria-label="${t("Joystick de movimiento")}"><span></span></div>
     </section>`;
   const state = new AbortController(),
@@ -32,11 +35,10 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
       el.addEventListener(type, fn, { ...opts, signal: state.signal });
   const view = $("#viewport");
   view.append(renderer.domElement);
-  const maxRatio = Math.min(
-    devicePixelRatio,
-    economical ? 1 : matchMedia("(pointer:coarse)").matches ? 1.35 : 1.75,
-  );
-  let scale = maxRatio;
+  const maxRatio = Math.min(devicePixelRatio, economical ? 1.5 : 2);
+  let scale = maxRatio,
+    fullScale = maxRatio,
+    restoreAt = 0;
   renderer.setPixelRatio(scale);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -55,7 +57,8 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
   const scene = new T.Scene();
   scene.background = new T.Color(0xd9d1c0);
   scene.fog = new T.FogExp2(0xd9d1c0, 0.024);
-  let live = true, editor = null,
+  let live = true,
+    editor = null,
     social = null,
     socialPending = false,
     music = null,
@@ -70,8 +73,8 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
       room.id === "patio"
         ? courtyard(scene, renderer, invalidate, economical)
         : room.curated
-          ? exhibition(scene, renderer, camera, room, invalidate)
-          : furnish(scene, renderer, room, () => live, invalidate),
+          ? exhibition(scene, renderer, camera, room, invalidate, economical)
+          : furnish(scene, renderer, room, () => live, invalidate, economical),
     keys = new Set(),
     ray = new T.Raycaster(),
     point = new T.Vector2();
@@ -159,30 +162,85 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
   doors.onclick = changeRoom;
   const chat = document.createElement("button");
   chat.className = "hud-btn";
-  chat.textContent = t("Charla");
+  chat.id = "chat-toggle";
+  chat.innerHTML = icon("chat") + `<span>${t("Charla")}</span><b hidden></b>`;
   chat.hidden = true;
   $("#help").before(chat);
-  chat.onclick = () => {
-    if (!social) return;
-    panel(
-      t("Conversación del grupo"),
-      '<div class="conversation" id="walk-chat"></div>',
+  const drawer = document.createElement("aside");
+  drawer.className = "chat-drawer";
+  drawer.hidden = true;
+  drawer.setAttribute("aria-label", t("Conversación del grupo"));
+  drawer.innerHTML = `<button class="round" data-dismiss aria-label="${t("Cerrar")}">${icon("close", 16)}</button>
+    <div class="conversation" id="walk-chat"></div>`;
+  $("#walk").append(drawer);
+  const host = $("#walk-chat"),
+    badge = $("b", chat);
+  host.addEventListener("focusin", () => {
+    keys.clear();
+    joystick.reset();
+  });
+  function toggleChat(open) {
+    if (document.pointerLockElement === view) document.exitPointerLock();
+    keys.clear();
+    hover = drag = null;
+    joystick.reset();
+    drawer.hidden = !open;
+    host.classList.toggle("collapsed", !open);
+    chat.setAttribute("aria-expanded", String(open));
+    if (open) {
+      badge.hidden = true;
+      social?.seen();
+    } else {
+      social?.releaseMic();
+      view.focus();
+    }
+  }
+  chat.onclick = () => toggleChat(drawer.hidden);
+  $("[data-dismiss]", drawer).onclick = () => toggleChat(false);
+  host.addEventListener("messages", (e) => {
+    badge.textContent = String(e.detail);
+    badge.hidden = false;
+    badge.setAttribute("aria-label", t("Mensajes nuevos") + " " + e.detail);
+  });
+  function endChat() {
+    drawer.hidden = true;
+    chat.hidden = true;
+    host.replaceChildren();
+  }
+  const immersive = document.createElement("button");
+  immersive.id = "immersive";
+  immersive.className = "hud-btn";
+  immersive.innerHTML = icon("eye");
+  immersive.setAttribute("aria-label", t("Ocultar controles"));
+  immersive.setAttribute("aria-pressed", "false");
+  $("#walk").append(immersive);
+  immersive.onclick = () => {
+    const minimal = $("#walk").classList.toggle("minimal");
+    if (minimal && !drawer.hidden) toggleChat(false);
+    immersive.setAttribute(
+      "aria-label",
+      t(minimal ? "Ver controles" : "Ocultar controles"),
     );
-    social.mount($("#walk-chat"), login);
-    dialog.addEventListener("close", () => social?.unmount(), { once: true });
+    immersive.setAttribute("aria-pressed", String(minimal));
   };
+  for (const button of $("#walk").querySelectorAll(".hud-btn")) {
+    const name = button.getAttribute("aria-label") || button.textContent.trim();
+    if (name) button.title = name;
+  }
   let atDoor = false;
   const resize = () => {
-    scale = Math.min(
-      scale,
+    fullScale = scale = Math.min(
+      maxRatio,
       Math.sqrt(
-        (economical ? 900000 : 2000000) /
+        (economical ? 1450000 : 4200000) /
           Math.max(1, view.clientWidth * view.clientHeight),
       ),
     );
     renderer.setPixelRatio(scale);
     renderer.setSize(view.clientWidth, view.clientHeight, false);
     camera.aspect = view.clientWidth / Math.max(view.clientHeight, 1);
+    // Keep the main installation framed on narrow phones.
+    camera.fov = 60 + 17 * T.MathUtils.clamp(1 - camera.aspect, 0, 0.7);
     camera.updateProjectionMatrix();
     editor?.fit();
     invalidate();
@@ -213,9 +271,11 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
     );
     if (document.pointerLockElement === view) point.set(0, 0);
     ray.setFromCamera(point, editor?.camera || camera);
-    const hit = ray.intersectObjects(world.targets.map((t) => t.frame))[0];
+    const hit = ray.intersectObjects(
+      world.targets.filter((t) => t.group.visible).map((t) => t.frame),
+    )[0];
     const target = world.targets.find((t) => t.frame === hit?.object);
-    if (target) {
+    if (target?.group.visible) {
       if (editor) editor.select(target.work);
       else present(target.work);
     }
@@ -243,7 +303,12 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
     if (drag?.mouse) drag = null;
   });
   listen(view, "pointermove", (e) => {
-    if (dialog.open || document.pointerLockElement === view) return;
+    if (
+      dialog.open ||
+      document.pointerLockElement === view ||
+      drawer.contains(document.activeElement)
+    )
+      return;
     if (e.pointerType === "mouse") {
       if (hover && !editor) look(e.clientX - hover.x, e.clientY - hover.y);
       hover = { x: e.clientX, y: e.clientY };
@@ -266,13 +331,16 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
   lock.hidden = !view.requestPointerLock;
   lock.onclick = async () => {
     try {
+      if (!drawer.hidden) toggleChat(false);
       await view.requestPointerLock();
     } catch {
       toast(t("Mové el mouse para mirar"));
     }
   };
   listen(document, "pointerlockchange", () => {
-    $("#walk").classList.toggle("locked", document.pointerLockElement === view);
+    const locked = document.pointerLockElement === view;
+    $("#walk").classList.toggle("locked", locked);
+
     hover = null;
   });
   listen(view, "pointerup", (e) => {
@@ -293,8 +361,26 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
   ];
   listen(window, "keydown", (e) => {
     if (dialog.open) return;
+    if (e.code === "Escape" && !drawer.hidden) {
+      toggleChat(false);
+      return;
+    }
+    if (e.target.closest("input,textarea,select,[contenteditable]")) return;
+    if (e.code === "KeyH" && !editor && !e.repeat) immersive.click();
+    if (e.code === "KeyT" && social && !editor && !e.repeat) {
+      if ($("#walk").classList.contains("minimal")) immersive.click();
+      e.preventDefault();
+      toggleChat(true);
+      $("input", host)?.focus();
+      return;
+    }
     if (editor) {
-      if (e.code === "Escape" && !editor.busy && !e.target.matches("select,input")) closeEditor();
+      if (
+        e.code === "Escape" &&
+        !editor.busy &&
+        !e.target.matches("select,input")
+      )
+        closeEditor();
       return;
     }
     if (movement.includes(e.code)) {
@@ -316,29 +402,39 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
     editButton.focus();
     invalidate();
   }
-  if (editButton) editButton.onclick = async () => {
-    editButton.disabled = true;
-    try {
-      if (document.pointerLockElement === view) document.exitPointerLock();
-      const { editInstallation } = await import("./visual-studio.js");
-      if (!live) return;
-      keys.clear();
-      joystick.reset();
-      drag = hover = null;
-      editor = editInstallation({ root: $("#walk"), view, room, world, invalidate, close: closeEditor, openFiles });
-      resize();
-    } catch (e) {
-      toast(failure(e));
-    } finally {
-      editButton.disabled = false;
-    }
-  };
+  if (editButton)
+    editButton.onclick = async () => {
+      editButton.disabled = true;
+      try {
+        if (!drawer.hidden) toggleChat(false);
+        if (document.pointerLockElement === view) document.exitPointerLock();
+        const { editInstallation } = await import("./visual-studio.js");
+        if (!live) return;
+        keys.clear();
+        joystick.reset();
+        drag = hover = null;
+        editor = editInstallation({
+          root: $("#walk"),
+          view,
+          room,
+          world,
+          invalidate,
+          close: closeEditor,
+          openFiles,
+        });
+        resize();
+      } catch (e) {
+        toast(failure(e));
+      } finally {
+        editButton.disabled = false;
+      }
+    };
   $("#inspect").onclick = () => inspect("nearest");
   $("#leave").onclick = exit;
   $("#help").onclick = () =>
     panel(
       t("Cómo recorrer la sala"),
-      `<p>${t("En PC, mové el mouse para mirar y usá WASD para caminar. Podés activar la vista libre para girar sin llegar al borde de la pantalla. Escape libera el cursor. En el celular, usá el joystick izquierdo y mirá arrastrando con el otro pulgar. Tocá una obra para abrirla.")}</p>`,
+      `<p>${t("En PC, mové el mouse para mirar y usá WASD para caminar. Podés activar la vista libre para girar sin llegar al borde de la pantalla. Escape libera el cursor. En el celular, usá el joystick izquierdo y mirá arrastrando con el otro pulgar. Tocá una obra para abrirla.")}</p><p>${t("H oculta los controles. T abre el chat si estás en grupo. Usá E para ver una obra cercana.")}</p>`,
     );
   $("#visits").onclick = async () => {
     if (socialPending) return;
@@ -346,9 +442,11 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
     if (social) {
       social.dispose();
       social = null;
-      chat.hidden = true;
+      endChat();
       invalidate();
       b.setAttribute("aria-pressed", "false");
+      b.removeAttribute("aria-label");
+      b.title = t("Caminar en compañía");
       $("span", b).textContent = t("Caminar en compañía");
       return;
     }
@@ -369,22 +467,31 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
         },
         () => {
           social = null;
-          chat.hidden = true;
+          endChat();
           invalidate();
           if (live) {
             b.setAttribute("aria-pressed", "false");
+            b.removeAttribute("aria-label");
+            b.title = t("Caminar en compañía");
             $("span", b).textContent = t("Volver a conectar");
           }
         },
         roomScale,
+        canMove,
       );
       if (!live) session.dispose();
       else {
         social = session;
         chat.hidden = false;
+        session.mount(host, login);
+        b.title = t("Salir del grupo");
+        b.setAttribute("aria-label", b.title);
+        toggleChat(!matchMedia("(pointer:coarse), (max-width:750px)").matches);
       }
     } catch (e) {
       b.setAttribute("aria-pressed", "false");
+      b.removeAttribute("aria-label");
+      b.title = t("Caminar en compañía");
       $("span", b).textContent = t("Caminar en compañía");
       toast(failure(e));
     } finally {
@@ -400,6 +507,8 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
         music.addEventListener("pause", () => {
           b.innerHTML = icon("mute") + `<span>${t("Música")}</span>`;
           b.setAttribute("aria-pressed", "false");
+          b.removeAttribute("aria-label");
+          b.title = t("Caminar en compañía");
           b.setAttribute("aria-label", t("Activar música"));
         });
         music.loop = true;
@@ -410,8 +519,11 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
         b.innerHTML = icon("mute") + `<span>${t("Música")}</span>`;
         b.setAttribute("aria-label", t("Activar música"));
         b.setAttribute("aria-pressed", "false");
+        b.removeAttribute("aria-label");
+        b.title = t("Caminar en compañía");
       } else
         try {
+          if (!reducedMotion.matches) world.listen?.(music);
           await music.play();
           b.innerHTML = icon("volume") + `<span>${t("Música")}</span>`;
           b.setAttribute("aria-label", t("Silenciar música"));
@@ -424,6 +536,12 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
     const dt = Math.min((time - last) / 1000, 0.06);
     last = time;
     if (!dialog.open) {
+      if (restoreAt && time >= restoreAt) {
+        scale = fullScale;
+        renderer.setPixelRatio(scale);
+        restoreAt = slowFrames = 0;
+        invalidate();
+      }
       const f =
         Number(keys.has("KeyW") || keys.has("ArrowUp")) -
         Number(keys.has("KeyS") || keys.has("ArrowDown")) +
@@ -447,19 +565,30 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
       let distance = 3.8 * 3.8;
       for (const target of world.targets) {
         const d = target.group.position.distanceToSquared(p);
-        if (d < distance) {
+        if (
+          target.group.visible &&
+          d < distance &&
+          (target.group.position.x - p.x) * -Math.sin(a) +
+            (target.group.position.z - p.z) * -Math.cos(a) >
+            0
+        ) {
           distance = d;
           near = target;
         }
       }
-      const closeToDoor = world.portal.distanceTo(p) < 2.4;
+      const closeToDoor =
+        world.portal.distanceTo(p) < 2.25 &&
+        (world.portal.x - p.x) * -Math.sin(a) +
+          (world.portal.z - p.z) * -Math.cos(a) >
+          0;
       if (closeToDoor !== atDoor) {
         atDoor = closeToDoor;
         $("#inspect").innerHTML = atDoor
           ? icon("compass") + ` ${t("Cambiar sala")}`
           : icon("eye") + ` ${t("Ver obra")}`;
       }
-      $("#inspect").hidden = !near && !atDoor;
+      $("#inspect").hidden =
+        !atDoor && (!near || (near.work.type === "video" && !!experience));
       const peersMoved = social?.tick(time, dt);
       const recordMoved =
         !reducedMotion.matches &&
@@ -493,6 +622,7 @@ export function enterWalk(room, { exit, openPiece, login, canEdit, openFiles }) 
             slowFrames = 0;
           }
         }
+        if (moving && scale < fullScale) restoreAt = time + 480;
         previousRender = moving ? time : 0;
         if (atmosphereMoved) world.waterTime?.(time);
         renderer.render(scene, renderCamera);

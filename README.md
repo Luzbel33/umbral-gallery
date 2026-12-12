@@ -32,7 +32,11 @@ The pilot admits 100 artist rooms including drafts and four works per room. Clou
 
 The atrium and exhibitions offer groups of six, with 120 social seats across the pilot. Individual visits remain available when all seats are occupied. Guests can read chat. Signed-in visitors can write and enable optional push-to-talk voice. Listening starts with the microphone off. Releasing the control stops capture. Voice packets use private recipient channels. Text chat displays recent messages for 15 minutes.
 
-The [capacity report](CAPACITY.md) distinguishes browser rendering, simultaneous arrivals, social seats and monthly transfer. The public catalogue uses a bounded short-lived anonymous cache, keyset pagination and small cover images. Authenticated editing reads directly from the database. Inaugural rooms and their media are static files on GitHub Pages. The walk loads on entry, reuses baked lighting and adjusts its drawing resolution under frame pressure.
+During the walk, **H** hides controls, **E** opens a nearby work and **T** opens group chat. Avatar labels highlight the active speaker. Closing chat stops capture but allows listening to continue. The image viewer supports wheel, pinch, drag, **+** and **−** keys, and **0** to fit the image.
+
+**Gallery pulse** counts browsers active within 90 seconds. Tabs sharing local storage reuse a temporary random key. The last visible tab to refresh determines the zone (web, 3D rooms or atrium). The public procedure returns only three totals. The private table holds no account or room identifiers and removes expired records on the next pulse. It is capped at 4096 entries and keeps no historical unique visitor count.
+
+The [capacity report](CAPACITY.md) distinguishes browser rendering, simultaneous arrivals, social seats and monthly transfer. The public catalogue uses a bounded short-lived anonymous cache, keyset pagination and small cover images. Authenticated editing reads directly from the database. Inaugural rooms and their media are static files on GitHub Pages. The walk loads on entry, reuses baked lighting and restores full drawing resolution after movement. The artist rooms upgrade previews to full images on approach. The Earth As Art photographs load at 1374 × 1374 in the walk.
 
 ## Run locally
 
@@ -81,4 +85,5 @@ The [MIT license](LICENSE) covers the application and original Umbral Studio wor
 
 - **Cylinder Five** and **Cylinder Six** were written, produced and performed by Chris Zabriskie in 2014. Umbral transcodes the tracks to MP3. [Cylinders](https://chriszabriskie.com/cylinders/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - The **Earth As Art** exhibition presents three USGS EROS satellite images of Argentina and Chile. The source pages designate them as public domain. Umbral crops the poster borders and resizes the images. [Sources and credits](public/licenses/Earth-As-Art.txt)
+- `art/spotlight.py` renders the Estratos home page banner with Blender Cycles.
 - `art/interiors.py` builds the four walkable interiors and bakes their light atlases with Blender Cycles. `art/render.py` and `art/patio.py` generate original exhibition imagery. `art/media.py` generates the cinema loop with FFmpeg. Third-party notices are in [public/licenses](public/licenses/).

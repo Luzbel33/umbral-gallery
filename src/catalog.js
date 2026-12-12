@@ -210,7 +210,7 @@ export function adaptRoom(r, objectUrl) {
   return {
     ...r,
     works,
-    cover: coverWork?.preview || coverWork?.url,
+    cover: coverWork?.url,
     music: ready.find(
       (w) => w.slot === r.music_slot && w.type === "audio" && !w.external_url,
     )?.url,

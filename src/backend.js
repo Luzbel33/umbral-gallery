@@ -68,6 +68,10 @@ async function webpWithin(bitmap, longestSide, quality, maxBytes) {
     if (blob?.type !== "image/webp")
       throw Error(t("Este navegador no pudo convertir la imagen."));
     if (blob.size <= maxBytes) return blob;
+    if (quality > 0.86) {
+      quality = 0.86;
+      continue;
+    }
     // Encoded size roughly follows pixel area. Always resample from the original.
     scale *= Math.min(0.9, Math.sqrt(maxBytes / blob.size));
   }
@@ -173,7 +177,7 @@ export async function prepare(
   ) {
     const bitmap = await createImageBitmap(file);
     try {
-      const blob = await webpWithin(bitmap, 1920, 0.86, 2_000_000);
+      const blob = await webpWithin(bitmap, 1920, 0.93, 2_000_000);
       let preview = null;
       if (blob.size > 24576) {
         const small = await webpWithin(bitmap, 480, 0.66, 65_536);

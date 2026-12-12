@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { fitOut } from "./scenography.js";
 import { art } from "./catalog.js";
 import { wallLabel, labelTexture, mediaCover } from "./wall-label.js";
 import { sizes, positions } from "./installation.js";
@@ -67,20 +68,25 @@ export function surfaceTexture(wood) {
   tex.colorSpace = T.SRGBColorSpace;
   return tex;
 }
-export function furnish(scene, renderer, r, isLive, invalidate) {
+export function furnish(scene, renderer, r, isLive, invalidate, economical) {
   const roomScale = sizes[r.room_size] || 1;
   let building = true;
   const env = new RoomEnvironment(),
     generator = new T.PMREMGenerator(renderer),
     target = generator.fromScene(env, 0.04);
   scene.environment = target.texture;
-  scene.environmentIntensity = 0.58;
+  scene.environmentIntensity = 0.33;
+  scene.fog = null;
   env.dispose();
   generator.dispose();
   const material = (color, roughness = 0.78, metalness = 0) =>
     new T.MeshStandardMaterial({ color, roughness, metalness });
-  const floorColors = { Madera: 0x856246, Basalto: 0x3e4143, Piedra: 0x837c70 };
-  const floor = material(floorColors[r.finish] ?? floorColors.Piedra, 0.52, 0.09);
+  const floorColors = { Madera: 0x926b50, Basalto: 0x323338, Piedra: 0x82796e };
+  const floor = material(
+    floorColors[r.finish] ?? floorColors.Piedra,
+    0.52,
+    0.09,
+  );
   let woodFloor = r.finish === "Madera";
   floor.map = surfaceTexture(woodFloor);
   const wall = material(r.wall_color),
@@ -149,7 +155,7 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
   box(0, 3, 9, 16, 6, 0.28, wall);
   box(8, 0.45, 0, 0.3, 0.9, 18, wall);
   box(8, 5.5, 0, 0.3, 1, 18, wall);
-  box(0, 6.1, 0, 16, 0.2, 18, material(0x817d73));
+  box(0, 6.1, 0, 16, 0.2, 18, material(0x38312c));
   repeats(
     Array.from({ length: 11 }, (_, i) => [
       0,
@@ -159,7 +165,7 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
       0.28,
       0.18,
     ]),
-    material(0x989082, 0.82),
+    material(0x4c382b, 0.82),
   );
   repeats(
     Array.from({ length: 10 }, (_, i) => [
@@ -215,13 +221,14 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.0004;
-  scene.add(sun, sun.target, new T.HemisphereLight(0xfff2df, 0x575654, 1.18));
+  scene.add(sun, sun.target, new T.HemisphereLight(0xfff2df, 0x65523d, 0.87));
   const blocks = [];
   box(4.1, 0.56, 1.8, 1.1, 0.14, 3.9, slats);
   contactShadow(4.1, 0.012, 1.8, 2.1, 5.4);
   box(4.1, 0.26, 0.45, 0.76, 0.52, 0.18, dark);
   box(4.1, 0.26, 3.15, 0.76, 0.52, 0.18, dark);
   blocks.push([3.3, 4.95, -0.45, 4].map((v) => v * roomScale));
+  const finish = fitOut(scene, "studio", renderer, economical, roomScale);
   building = false;
   const works = r.works.filter((w) => w.ready !== false).slice(0, 8);
   let bright = wall.color.getHSL({}).l > 0.3;
@@ -244,7 +251,13 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
     }
     if (w.type === "model") {
       group.visible = false;
-      const target = { group, frame: group, work: w, plate, angle: w.orientation || 0 };
+      const target = {
+        group,
+        frame: group,
+        work: w,
+        plate,
+        angle: w.orientation || 0,
+      };
       targets.push(target);
       models.push({ group, target, work: w, started: false });
       return;
@@ -265,7 +278,7 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
     }
     const face = new T.Mesh(
       new T.PlaneGeometry(1, 1),
-      new T.MeshBasicMaterial({ color: 0xffffff }),
+      new T.MeshBasicMaterial({ toneMapped: false, fog: false }),
     );
     face.position.z = w.type === "audio" ? 0.12 : 0.074;
     group.add(face);
@@ -276,13 +289,19 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
         return;
       }
       tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      face.material.map?.dispose();
       const ar = tex.image.width / tex.image.height;
       const width = Math.min(3.12, 2.06 * ar);
       const height = width / ar;
       face.scale.set(width, height, 1);
       const border = picture ? 0.16 : video ? 0.065 : 0;
       if (rim)
-        rim.scale.set(width + border * 2 + 0.06, height + border * 2 + 0.06, 0.12);
+        rim.scale.set(
+          width + border * 2 + 0.06,
+          height + border * 2 + 0.06,
+          0.12,
+        );
       if (mat) mat.scale.set(width + border * 2, height + border * 2, 1);
       if (plate) {
         plate.position.x = width / 2 - 0.59;
@@ -291,10 +310,18 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
       face.material.map = tex;
       face.material.needsUpdate = true;
       group.visible = true;
+      renderer.shadowMap.needsUpdate = true;
       invalidate();
     };
     if (picture) {
-      images.push({ group, url: w.preview || w.url, install, started: false });
+      images.push({
+        group,
+        work: w,
+        install,
+        busy: false,
+        preview: false,
+        full: false,
+      });
     } else {
       install(mediaCover(w));
     }
@@ -310,7 +337,14 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
     modelLoading = false;
   function updateFootprint(target) {
     const center = target.group.localToWorld(new T.Vector3(0, 0, 1.12));
-    target.bounds.splice(0, 4, center.x - 1.12, center.x + 1.12, center.z - 1.12, center.z + 1.12);
+    target.bounds.splice(
+      0,
+      4,
+      center.x - 1.12,
+      center.x + 1.12,
+      center.z - 1.12,
+      center.z + 1.12,
+    );
   }
   return {
     blocks,
@@ -329,7 +363,8 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
       const target = targets.find((item) => item.work.id === id);
       if (!target || target.work.type !== "model") return;
       target.angle = angle;
-      if (target.frame !== target.group) target.frame.rotation.y = T.MathUtils.degToRad(angle);
+      if (target.frame !== target.group)
+        target.frame.rotation.y = T.MathUtils.degToRad(angle);
       renderer.shadowMap.needsUpdate = true;
       invalidate();
     },
@@ -362,21 +397,41 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
       camera.getWorldDirection(direction);
       for (const image of images) {
         if (activeImages >= 2) break;
-        if (image.started) continue;
+        if (image.busy || image.full) continue;
         toward.subVectors(image.group.position, position);
-        if (toward.lengthSq() > 24 && toward.normalize().dot(direction) < 0.28)
+        const distance = toward.length();
+        if (distance > 4.9 && toward.normalize().dot(direction) < 0.28)
           continue;
-        image.started = true;
+        const work = image.work;
+        const high =
+          !work.preview ||
+          distance < (navigator.connection?.saveData ? 4 : 8) ||
+          (!image.preview && r.demo);
+        if (!high && image.preview) continue;
+        image.busy = true;
         activeImages++;
+        const finishLoad = () => {
+          activeImages--;
+          image.busy = false;
+        };
         loader.load(
-          image.url,
+          high ? work.url : work.preview,
           (tex) => {
-            activeImages--;
+            finishLoad();
+            image.full = high;
+            image.preview = true;
             image.install(tex);
           },
           undefined,
           () => {
-            activeImages--;
+            finishLoad();
+            // The preview and the full asset can fail independently.
+            if (!high) image.work = { ...work, preview: null };
+            else {
+              image.full = true;
+              if (!image.preview && work.preview && isLive())
+                loader.load(work.preview, image.install);
+            }
           },
         );
       }
@@ -439,11 +494,13 @@ export function furnish(scene, renderer, r, isLive, invalidate) {
     },
     dispose: () => {
       loading.abort();
+      finish.dispose();
       target.dispose();
       const geo = new Set(),
         mats = new Set(),
         textures = new Set();
       scene.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose();
         if (o.geometry) geo.add(o.geometry);
         if (o.material) {
           for (const m of [].concat(o.material)) {

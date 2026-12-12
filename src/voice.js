@@ -1,11 +1,12 @@
-import {t} from "./i18n.js";
+import { t } from "./i18n.js";
 import { client } from "./backend.js";
-export async function connectVoice(seat, host) {
+export async function connectVoice(seat, host, speaker, disconnected) {
   const talk = host.querySelector("[data-talk]"),
     status = host.querySelector("[data-feedback]");
   const ctx = new AudioContext();
   await ctx.resume();
   let dead = false,
+    listeningReady = false,
     pressed = false,
     attempt = 0,
     capture = null,
@@ -14,6 +15,7 @@ export async function connectVoice(seat, host) {
     gate = false,
     finishTimer = null,
     nextPlay = 0,
+    lastSpeaker,
     queue = Promise.resolve(),
     pending = 0,
     lastPacket = 0,
@@ -29,6 +31,8 @@ export async function connectVoice(seat, host) {
   const dispose = () => {
     if (dead) return;
     dead = true;
+    clearTimeout(lastSpeaker);
+    speaker(null);
     release();
     void Promise.resolve(say("mute")).catch(() => {});
     events.abort();
@@ -63,6 +67,15 @@ export async function connectVoice(seat, host) {
       nextPlay = Math.max(ctx.currentTime + 0.06, nextPlay);
       node.start(nextPlay);
       nextPlay += buf.duration;
+      speaker(p.from);
+      clearTimeout(lastSpeaker);
+      lastSpeaker = setTimeout(
+        () => {
+          speaker(null);
+          if (!pressed && !dead) status.textContent = t("Micrófono apagado.");
+        },
+        (nextPlay - ctx.currentTime) * 1000 + 160,
+      );
       status.textContent =
         `${t("Habla")} ` + String(p.nick || t("un visitante")).slice(0, 48);
     } catch {}
@@ -96,6 +109,7 @@ export async function connectVoice(seat, host) {
     source?.disconnect();
     source = null;
     talk.classList.remove("transmitting");
+    talk.setAttribute("aria-pressed", "false");
     talk.textContent = t("Mantené para hablar");
     const rec = capture;
     capture = null;
@@ -161,6 +175,7 @@ export async function connectVoice(seat, host) {
       };
       source.connect(capture);
       talk.classList.add("transmitting");
+      talk.setAttribute("aria-pressed", "true");
       talk.textContent = t("Hablando · soltá para cortar");
       status.textContent = t("Micrófono activo.");
       finishTimer = setTimeout(release, 13500);
@@ -190,9 +205,9 @@ export async function connectVoice(seat, host) {
         } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(s)) {
           clearTimeout(timeout);
           reject(Error(t("El canal de voz no está disponible.")));
-          if (!dead) {
-            talk.disabled = true;
-            release();
+          if (!dead && listeningReady) {
+            dispose();
+            disconnected();
           }
         }
       });
@@ -201,11 +216,12 @@ export async function connectVoice(seat, host) {
     dispose();
     throw e;
   }
-  const listening = await say("listen");
-  if (listening.error || !listening.data) {
+  const listening = await Promise.resolve(say("listen")).catch(() => null);
+  if (!listening?.data || listening.error) {
     dispose();
     throw Error(t("No se pudo activar la escucha."));
   }
+  listeningReady = true;
   talk.disabled = false;
   on(talk, "pointerdown", (e) => {
     if (e.button !== 0) return;
@@ -229,9 +245,17 @@ export async function connectVoice(seat, host) {
       release();
     }
   });
+  on(talk, "blur", () => {
+    if (pressed) release();
+  });
   on(window, "blur", release);
   on(document, "visibilitychange", () => {
     if (document.hidden) release();
   });
-  return { dispose };
+  return {
+    dispose,
+    release: () => {
+      if (pressed) release();
+    },
+  };
 }

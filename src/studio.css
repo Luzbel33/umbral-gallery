@@ -60,7 +60,7 @@
   margin-top: 12px;
 }
 .example-link {
-  color: var(--lime);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -105,8 +105,8 @@
   margin-top: 3px;
 }
 #panel .work-row .work-select[aria-pressed="true"] {
-  border-color: #a3b58a;
-  background: #30382e;
+  border-color: #ba9069;
+  background: #392d26;
 }
 .studio h3,
 .floor-layout legend {
@@ -216,7 +216,7 @@
   inset: 8px;
   border: 1px solid #9c9d85;
   border-radius: 50%;
-  background: #26302b;
+  background: #312b27;
 }
 .plan-pin.occupied:before {
   background: #655743;
@@ -225,9 +225,9 @@
   color: #252c22;
 }
 .plan-pin[aria-pressed="true"]:before {
-  background: var(--lime);
-  border-color: var(--lime);
-  box-shadow: 0 0 0 3px #c7e89040;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #ff946040;
 }
 .location-name {
   display: block;
@@ -238,7 +238,7 @@
 }
 .mount-form input[type="range"] {
   width: 100%;
-  accent-color: var(--lime);
+  accent-color: var(--accent);
 }
 .piece-notes p,
 .work-caption {
@@ -293,14 +293,6 @@
   display: none !important;
 }
 @media (max-width: 650px) {
-  .catalog-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .catalog-actions .example-link {
-    font-size: 12px;
-    min-height: 36px;
-  }
   .studio {
     max-height: 91dvh;
   }

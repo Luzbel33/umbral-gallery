@@ -52,10 +52,10 @@ export function failure(e) {
     if (message.includes(key)) return t(copy);
   return t(e?.message) || t("No se pudo completar. Volvé a intentarlo.");
 }
-export function media(w, thumbnail = false) {
+export function media(w) {
   if (!["image", "audio", "video"].includes(w.type)) return "";
   if (w.type === "image")
-    return `<img class="piece-image" src="${esc((thumbnail && w.preview) || w.url)}" alt="${esc(w.title)}" loading="lazy" decoding="async">`;
+    return `<img class="piece-image" src="${esc(w.url)}" alt="${esc(w.title)}" loading="lazy" decoding="async">`;
   if (w.type === "audio")
     return `<div class="sound-work"><div class="sound-face">${icon("headphones", 23)}<canvas width="320" height="68" aria-hidden="true"></canvas></div><audio crossorigin="anonymous" controls preload="none" src="${esc(w.url)}" aria-label="${esc(w.title)}"></audio></div>`;
   return `<${w.type} controls preload="none" ${w.type === "video" ? "playsinline" : ""} src="${esc(w.url)}" aria-label="${esc(w.title)}"></${w.type}>`;

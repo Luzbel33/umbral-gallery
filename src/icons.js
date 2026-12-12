@@ -37,6 +37,13 @@ import {
   Users,
   CircleHelp,
   ChevronDown,
+  Expand,
+  SlidersHorizontal,
+  MessageCircle,
+  Send,
+  Mic,
+  ZoomIn,
+  ZoomOut,
 } from "lucide";
 const icons = {
   arrow: ArrowRight,
@@ -75,6 +82,13 @@ const icons = {
   users: Users,
   help: CircleHelp,
   down: ChevronDown,
+  expand: Expand,
+  filter: SlidersHorizontal,
+  chat: MessageCircle,
+  send: Send,
+  mic: Mic,
+  zoomIn: ZoomIn,
+  zoomOut: ZoomOut,
 };
 export function icon(name, size = 18) {
   const el = createElement(icons[name] || Box);

@@ -18,7 +18,7 @@ const home = html.match(/<main id="main" class="shell">([\s\S]*?)<\/main>/)[1];
 const links = exhibits
   .map(
     (r) =>
-      `<article class="card"><a class="card-cover" href="${base}salas/${r.id}/"><img alt="" loading="lazy" src="${r.thumb || r.cover}"></a><h3><a href="${base}salas/${r.id}/">${safe(r.title)}</a></h3></article>`,
+      `<article class="card"><a class="card-cover" href="${base}salas/${r.id}/"><img alt="" loading="lazy" src="${r.cover}"></a><h3><a href="${base}salas/${r.id}/">${safe(r.title)}</a></h3></article>`,
   )
   .join("");
 await writeFile(

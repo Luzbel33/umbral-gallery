@@ -4,7 +4,7 @@
     <base href="%BASE_URL%" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#111211" />
+    <meta name="theme-color" content="#101010" />
     <title>Umbral — Virtual art gallery</title>
     <meta
       name="description"
@@ -25,12 +25,8 @@
       content="https://luzbel33.github.io/umbral-gallery/"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="%BASE_URL%favicon.svg" />
-    <link
-      rel="preload"
-      as="image"
-      href="%BASE_URL%art/earth-parana_delta_0-preview.webp"
-    />
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="preload" as="image" href="./art/spotlight.webp" />
   </head>
   <body>
     <a class="skip" href="#main"
@@ -43,17 +39,25 @@
           href="./"
           aria-label="Umbral home"
           data-es-label="Umbral, inicio"
-          ><img src="%BASE_URL%favicon.svg" alt="" />UMBRAL</a
+          ><img src="./favicon.svg" alt="" />UMBRAL</a
         >
         <nav aria-label="Main navigation" data-es-label="Principal">
           <a id="explore-link" href="./" class="current"
+            ><span data-icon="compass"></span
             ><span data-es="Explorar">Explore</span></a
           ><a href="?vista=guardadas" id="saved-link"
+            ><span data-icon="bookmark"></span
             ><span data-es="Guardadas">Saved</span></a
           >
           <a data-nav href="?sala=patio" id="patio-link"
+            ><span data-icon="users"></span
             ><span data-es="Patio">Atrium</span></a
           >
+          <button type="button" id="pulse" aria-haspopup="dialog">
+            <canvas aria-hidden="true" width="110" height="58"></canvas>
+            <span id="pulse-count">—</span
+            ><span data-es="en línea">online</span>
+          </button>
           <button
             id="language-switch"
             class="plain language-switch"
@@ -68,7 +72,6 @@
           <button id="signin" class="plain">
             <span data-es="Ingresar">Sign in</span></button
           ><button id="studio" class="primary small">
-            <span data-icon="plus"></span>
             <span id="studio-label"
               ><span data-es="Registrarme">Sign up</span></span
             >
@@ -81,17 +84,17 @@
         <img
           id="hero-image"
           fetchpriority="high"
-          src="%BASE_URL%art/earth-parana_delta_0-preview.webp"
+          src="./art/spotlight.webp"
           alt="Landsat image of the Paraná River Delta, courtesy of USGS EROS"
         />
         <div class="hero-shade"></div>
         <div class="hero-copy">
           <p class="kicker">
             <i></i>
-            <span data-es="EXPOSICIÓN DESTACADA">FEATURED EXHIBITION</span>
+            <span data-es="EXPOSICIÓN DESTACADA">FEATURED EXHIBITION</span
+            ><span id="hero-credit">USGS EROS</span>
           </p>
           <h1 id="hero-title">Strata <em>of Light</em></h1>
-          <p id="hero-credit" class="hero-credit">USGS EROS</p>
           <p id="hero-desc">
             <span
               data-es="El delta del Paraná, el río Colorado y los Andes vistos desde el espacio. Tres paisajes de la colección Earth As Art."
@@ -102,33 +105,42 @@
           <div class="hero-actions">
             <a id="hero-enter" class="primary" href="?sala=estratos&amp;modo=3d"
               ><span data-icon="box"></span>
-              <span data-es="Recorrer en 3D">Explore in 3D</span>
-              <span data-icon="arrow"></span></a
+              <span data-es="Recorrer en 3D">Explore in 3D</span> </a
             ><a
               data-nav
               id="hero-detail"
               class="hero-detail"
-              href="%BASE_URL%salas/estratos/"
-              ><span data-es="Ver exposición">View exhibition</span> ↗</a
-            >
+              href="./salas/estratos/"
+              ><span data-es="Ver exposición">View exhibition</span
+              ><span data-icon="external"></span
+            ></a>
           </div>
         </div>
+        <button
+          type="button"
+          id="hero-focus"
+          class="round"
+          aria-label="Enlarge artwork"
+          data-es-label="Ampliar obra"
+        >
+          <span data-icon="expand"></span>
+        </button>
         <div class="hero-pager">
-          <span id="slide-no">01 <em>/ 04</em></span
+          <span id="slide-no">01</span
           ><button
             data-slide="-1"
             class="round"
             aria-label="Previous exhibition"
             data-es-label="Exposición anterior"
           >
-            <span data-icon="left"></span></button
+            <span data-icon="back"></span></button
           ><button
             data-slide="1"
             class="round"
             aria-label="Next exhibition"
             data-es-label="Exposición siguiente"
           >
-            <span data-icon="right"></span>
+            <span data-icon="arrow"></span>
           </button>
         </div>
       </section>
@@ -141,8 +153,9 @@
           </div>
           <div class="catalog-actions">
             <a class="example-link" data-nav href="?sala=taller"
-              ><span data-es="Sala de ejemplo">Example room</span> ↗</a
-            >
+              ><span data-es="Sala de ejemplo">Example room</span
+              ><span data-icon="external"></span
+            ></a>
             <button class="exhibit-action" type="button" data-exhibit>
               <span data-icon="plus"></span>
               <span data-es="Exponer mi arte">Exhibit my work</span></button
@@ -152,7 +165,7 @@
               aria-expanded="false"
               aria-controls="filters"
             >
-              <span data-icon="layers"></span>
+              <span data-icon="filter"></span>
               <span data-es="Disciplinas">Disciplines</span>
               <span data-icon="down"></span>
             </button>
@@ -167,8 +180,7 @@
       </section>
     </main>
     <footer class="shell foot">
-      <a href="./" class="brand"
-        ><img src="%BASE_URL%favicon.svg" alt="" />UMBRAL</a
+      <a href="./" class="brand"><img src="./favicon.svg" alt="" />UMBRAL</a
       ><span
         ><a data-nav href="?guia=1"
           ><span data-es="Cómo funciona">How it works</span></a

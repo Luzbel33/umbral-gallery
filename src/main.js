@@ -5,6 +5,8 @@ import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import "./community.css";
 import "./studio.css";
+import "./exhibitions.css";
+import { initPresence } from "./presence.js";
 import { exhibits, categories } from "./catalog.js";
 import { icon, categoryIcon } from "./icons.js";
 import { rooms, publicRoom } from "./public-gallery.js";
@@ -32,6 +34,7 @@ const mountIcons = (root) =>
     .querySelectorAll("[data-icon]")
     .forEach((n) => (n.outerHTML = icon(n.dataset.icon)));
 initializeMedia();
+const presenceChanged = initPresence();
 document.documentElement.lang = language;
 localizeShell(document);
 if ($("#gallery-home")) localizeShell($("#gallery-home").content);
@@ -183,23 +186,25 @@ function bookmark(r) {
   return `<button data-save="${esc(r.id)}" aria-label="${active ? t("Quitar de guardadas") : t("Guardar sala")}" aria-pressed="${active}" class="round bookmark ${active ? "selected" : ""}">${icon("bookmark", 17)}</button>`;
 }
 function card(r) {
-  return `<article class="card"><a data-nav href="${href(r.id)}" class="card-cover" aria-label="${t("Abrir")} ${esc(r.title)}">${r.cover ? `<img src="${esc(r.thumb || r.cover)}" alt="" loading="lazy" decoding="async">` : fallback(r)}<span class="tag">${icon(categoryIcon[r.category], 14)}${esc(t(r.category))}</span></a>${bookmark(r)}<div class="card-caption"><div><h3><a data-nav href="${href(r.id)}">${esc(r.title)}</a></h3><p>${esc(r.artist)}</p></div><a aria-label="${t("Entrar a")} ${esc(r.title)}" class="card-arrow" data-nav href="${href(r.id)}">${icon("external", 21)}</a></div></article>`;
+  return `<article class="card"><a data-nav href="${href(r.id)}" class="card-cover" aria-label="${t("Abrir")} ${esc(r.title)}">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" decoding="async">` : fallback(r)}<span class="tag">${icon(categoryIcon[r.category], 14)}${esc(t(r.category))}</span></a>${bookmark(r)}<div class="card-caption"><div><h3><a data-nav href="${href(r.id)}">${esc(r.title)}</a></h3><p>${esc(r.artist)}</p></div><a aria-label="${t("Entrar a")} ${esc(r.title)}" class="card-arrow" data-nav href="${href(r.id, true)}">${icon("box", 18)}</a></div></article>`;
 }
 const featured = [exhibits[3], exhibits[1], exhibits[0], exhibits[2]];
 function setSlide(n) {
   slide = (n + featured.length) % featured.length;
   const r = featured[slide];
   const img = $("#hero-image");
-  if (r.id === "estratos") {
-    const small = r.works[0].preview;
-    img.sizes = "(max-width:650px) 95vw, 60vw";
-    img.srcset =
-      small + " 420w, " + small.replace("-preview", "-hero") + " 960w";
-    img.src = small;
-  } else {
-    img.removeAttribute("srcset");
-    img.removeAttribute("sizes");
-    img.src = r.hero;
+  img.src = r.id === "estratos" ? "art/spotlight.webp" : r.hero;
+  $(".hero").dataset.slide = r.id;
+  $("#hero-focus").onclick = () => openPiece(r.works[0]);
+  $("#hero-focus").hidden = r.works[0].type !== "image";
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    img.animate(
+      [
+        { opacity: 0.35, transform: "scale(1.025)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 480, easing: "ease-out" },
+    );
   }
   img.alt =
     r.id === "estratos"
@@ -213,7 +218,7 @@ function setSlide(n) {
   $("#hero-detail").href = href(r.id);
   $("#hero-credit").textContent = r.artist;
   $("#slide-no").innerHTML =
-    String(slide + 1).padStart(2, "0") + " <em>/ 04</em>";
+    `0${slide + 1}<i style="--page:${slide + 1}"></i><em>04</em>`;
 }
 async function catalog(more = false) {
   const ticket = ++version;
@@ -227,6 +232,7 @@ async function catalog(more = false) {
     next = $("#more");
   if (!cards) return;
   if (!more) {
+    $("#filters-toggle").classList.toggle("filtered", Boolean(category));
     offset = 0;
     cursor = null;
     cards.innerHTML = exhibits.filter(filter).map(card).join("");
@@ -266,7 +272,7 @@ async function catalog(more = false) {
 function detail(r) {
   const works = r.works.filter((w) => w.ready !== false);
   $("#main").innerHTML =
-    `<a data-nav href="./" class="crumb">${icon("back", 16)} ${t("Explorar salas")}</a><section class="detail"><div class="detail-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="${esc(r.title)}">` : fallback(r)}</div><div class="detail-copy"><p class="kicker"><i></i> ${esc(t(r.category).toUpperCase())}</p><h1>${esc(r.title)}</h1><button type="button" class="by artist-jump">${icon("user", 15)} ${esc(r.artist)} ${icon("down", 13)}</button><p>${esc(r.description)}</p>${profileLinks(r)}<div class="row"><a data-nav href="${href(r.id, true)}" class="primary">${icon("box")} ${t("Recorrer en 3D")}</a>${r.demo || r.id === user?.id ? `<button type="button" class="secondary" ${r.demo ? "data-demo" : "data-exhibit"}>${icon("palette", 17)} ${t(r.demo ? "Probar el editor" : "Editar mi sala")}</button>` : ""}${bookmark(r)}<button class="round" data-share aria-label="${t("Copiar enlace a la sala")}">${icon("copy")}</button></div></div></section><section class="works"><h2>${t("Obras en sala")}</h2><div class="pieces">${works.map((w, i) => `<article><div class="piece">${w.type === "image" ? `<button class="image-open" aria-label="${t("Ampliar")} ${esc(w.title)}" data-piece="${i}">${media(w, true)}</button>` : w.external_url ? `<button class="file-tile" data-piece="${i}">${icon(w.type === "audio" ? "headphones" : "video", 32)} ${t(w.type === "audio" ? "Escuchar obra" : "Ver video")}</button>` : media(w)}</div><h3>${esc(w.title)}</h3>${workLine(w) ? `<small>${esc(workLine(w))}</small>` : ""}${w.caption ? `<p class="work-caption">${esc(w.caption)}</p>` : ""}</article>`).join("") || `<p>${t("El artista todavía está preparando sus obras.")}</p>`}</div></section>`;
+    `<a data-nav href="./" class="crumb">${icon("back", 16)} ${t("Explorar salas")}</a><section class="detail"><div class="detail-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="${esc(r.title)}">` : fallback(r)}</div><div class="detail-copy"><p class="kicker"><i></i> ${esc(t(r.category).toUpperCase())}</p><h1>${esc(r.title)}</h1><button type="button" class="by artist-jump">${icon("user", 15)} ${esc(r.artist)} ${icon("down", 13)}</button><p>${esc(r.description)}</p>${profileLinks(r)}<div class="row"><a data-nav href="${href(r.id, true)}" class="primary">${icon("box")} ${t("Recorrer en 3D")}</a>${r.demo || r.id === user?.id ? `<button type="button" class="secondary" ${r.demo ? "data-demo" : "data-exhibit"}>${icon("palette", 17)} ${t(r.demo ? "Probar el editor" : "Editar mi sala")}</button>` : ""}${bookmark(r)}<button class="round" data-share aria-label="${t("Copiar enlace a la sala")}">${icon("copy")}</button></div></div></section><section class="works"><h2>${t("Obras en sala")}</h2><div class="pieces">${works.map((w, i) => `<article><div class="piece">${w.type === "image" ? `<button class="image-open" aria-label="${t("Ampliar")} ${esc(w.title)}" data-piece="${i}">${media(w)}</button>` : w.external_url ? `<button class="file-tile" data-piece="${i}">${icon(w.type === "audio" ? "headphones" : "video", 32)} ${t(w.type === "audio" ? "Escuchar obra" : "Ver video")}</button>` : media(w)}</div><h3>${esc(w.title)}</h3>${workLine(w) ? `<small>${esc(workLine(w))}</small>` : ""}${w.caption ? `<p class="work-caption">${esc(w.caption)}</p>` : ""}</article>`).join("") || `<p>${t("El artista todavía está preparando sus obras.")}</p>`}</div></section>`;
   $(".detail").insertAdjacentHTML("afterend", profile(r, false));
   $(".artist-jump").onclick = () => panel(t("Ficha del artista"), profile(r));
   const pieces = $(".pieces");
@@ -291,6 +297,7 @@ async function route() {
   const ticket = ++version;
   const prior = new URL(lastURL);
   lastURL = location.href;
+  presenceChanged();
   walk?.();
   walk = null;
   current = null;
@@ -320,7 +327,24 @@ async function route() {
     if (savedView) {
       $(".hero").remove();
       $("#catalog-title").textContent = t("Salas guardadas");
-    } else setSlide(slide);
+    } else {
+      setSlide(slide);
+      const hero = $(".hero");
+      let touch;
+      hero.ontouchstart = (e) => {
+        touch = e.touches.length === 1 && e.touches[0];
+      };
+      hero.ontouchend = (e) => {
+        if (!touch || e.touches.length) return;
+        const finger = e.changedTouches[0],
+          dx = finger.clientX - touch.clientX;
+        if (
+          Math.abs(dx) >
+          Math.max(55, 2 * Math.abs(finger.clientY - touch.clientY))
+        )
+          setSlide(slide - Math.sign(dx));
+      };
+    }
     $("#more").onclick = () => catalog(true);
     void catalog();
   } else {
@@ -367,9 +391,11 @@ async function route() {
         );
       else detail(r);
     } catch (e) {
-      if (ticket === version)
+      if (ticket === version) {
+        document.body.classList.remove("walking");
         $("#main").innerHTML =
           `<div class="empty"><h1>${t("No se pudo abrir la sala")}</h1><p>${esc(failure(e))}</p><a data-nav class="secondary" href="${p.get("modo") === "3d" ? href(id) : "./"}">${p.get("modo") === "3d" ? t("Ver en modo web") : t("Explorar salas")}</a></div>`;
+      }
     }
   }
   window.scrollTo(0, 0);

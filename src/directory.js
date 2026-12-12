@@ -17,7 +17,7 @@ export function directory(current) {
     if (r.id !== current)
       list.insertAdjacentHTML(
         "beforeend",
-        `<a data-nav class="destination" href="?sala=${encodeURIComponent(r.id)}&amp;modo=3d"><span>${esc(r.title)}<small>${esc(r.artist)}</small></span>${icon("arrow", 16)}</a>`,
+        `<a data-nav class="destination" href="?sala=${encodeURIComponent(r.id)}&amp;modo=3d">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy">` : ""}<span>${esc(r.title)}<small>${esc(r.artist)}</small></span>${icon("arrow", 16)}</a>`,
       );
   };
   [patio, ...exhibits].forEach(append);

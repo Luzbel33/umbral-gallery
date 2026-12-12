@@ -34,7 +34,7 @@ dialog details p {
 }
 .profile-links a {
   font-size: 13px;
-  color: var(--lime);
+  color: var(--accent);
   padding: 7px 0;
 }
 .file-tile {
@@ -45,7 +45,7 @@ dialog details p {
   justify-items: center;
   gap: 8px;
   background: var(--surface);
-  color: var(--lime);
+  color: var(--accent);
 }
 .file-tile small,
 .conversation small {
@@ -133,17 +133,17 @@ dialog details p {
   z-index: 1;
 }
 .patio-cover h1 {
-  font: 600 clamp(55px, 6vw, 96px) / 1 var(--display);
+  font: 400 clamp(55px, 6vw, 96px) / 1 var(--display);
   letter-spacing: -0.035em;
   margin: 7px 0 17px;
 }
 .patio-cover h1 span {
-  color: var(--lime);
+  color: var(--accent);
 }
 .conversation {
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #1a1c18;
+  background: #1c1b1a;
   padding: clamp(16px, 2vw, 28px);
   min-width: 0;
   align-content: center;
@@ -181,7 +181,7 @@ dialog details p {
   color: var(--text);
 }
 .chat-log strong {
-  color: var(--lime);
+  color: var(--accent);
   margin-right: 8px;
 }
 .chat-form input {
@@ -193,7 +193,7 @@ dialog details p {
   -webkit-touch-callout: none;
 }
 .speak.transmitting {
-  background: var(--lime);
+  background: var(--accent);
   color: #121611;
 }
 .sr-only {
@@ -307,4 +307,87 @@ fieldset.studio-links {
     padding: 4px;
     font-size: 11px;
   }
+}
+
+.conversation {
+  border-radius: 18px;
+}
+.conversation h2 {
+  font: 400 clamp(36px, 3.6vw, 60px)/1.1 var(--display);
+  letter-spacing: -0.025em;
+}
+.conversation p {
+  max-width: 47ch;
+}
+#join-patio {
+  margin-top: 14px;
+}
+.chat-form input {
+  border-radius: 24px;
+  padding-inline: 16px;
+}
+.chat-form .primary {
+  border-radius: 50%;
+  padding: 0;
+  flex: none;
+  width: 46px;
+}
+.chat-log p {
+  margin: 0 0 12px;
+}
+.chat-log time {
+  color: var(--muted);
+  font-size: 11px;
+}
+.chat-log p span {
+  display: block;
+  white-space: pre-wrap;
+  color: #f1eeed;
+}
+[data-people] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+[data-people]:empty {
+  display: none;
+}
+[data-peer] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 5px 9px;
+  font-size: 12px;
+  background: #ffffff10;
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+[data-peer]:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--peer);
+  flex: none;
+}
+[data-peer].speaking {
+  border-color: var(--peer);
+  color: var(--peer);
+}
+.voice-controls button {
+  min-height: 44px;
+  font-size: 13px;
+}
+[data-listen][aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.speak.transmitting {
+  box-shadow: 0 0 0 4px #ff805644;
+}
+.speak:disabled {
+  cursor: default;
 }

@@ -12,7 +12,7 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
     generator = new T.PMREMGenerator(renderer);
   const environment = generator.fromScene(studio, 0.045);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.79;
+  scene.environmentIntensity = 0.34;
   studio.dispose();
   generator.dispose();
   const texture = new T.TextureLoader().load(
@@ -25,14 +25,14 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   const floorTiles = surfaceTexture(false);
   floorTiles.repeat.set(12, 12);
   const stone = new T.MeshStandardMaterial({
-    color: 0x40524f,
+    color: 0x243c38,
     map: texture,
     roughness: 0.62,
     bumpMap: texture,
     bumpScale: 0.035,
   });
   const basalt = new T.MeshStandardMaterial({
-    color: 0x484846,
+    color: 0x302c2b,
     roughness: 0.46,
     metalness: 0.14,
   });
@@ -51,7 +51,7 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
     roughness: 0.2,
   });
   const velvet = new T.MeshStandardMaterial({
-    color: 0xb06943,
+    color: 0x823c29,
     roughness: 0.84,
   });
   const amber = new T.MeshBasicMaterial({
@@ -121,6 +121,19 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   cylinder(0, 3.85, -8.46, 3.28, 0.14, brass, true);
   cylinder(0, 3.85, -8.34, 3.11, 0.13, alabaster, true);
   cylinder(0, 0.14, -0.45, 3.05, 0.28, brass);
+  cylinder(0,0.045,-.45,3.09,.042,amber);
+  cylinder(0,.095,-.45,3.078,.045,basalt);
+  for(const radius of [3.36,3.51]){
+    const halo = new T.Mesh(new T.TorusGeometry(radius,.014,6,128),champagne);
+    halo.position.set(0,3.85,-8.28);
+    scene.add(halo);
+  }
+  const spots=[];
+  for(let i=0; i<84; i++){
+    const a = i*Math.PI/42;
+    spots.push([3.48*Math.sin(a),.012,3.48*Math.cos(a)-.45,.016,.02,i%7===0?.38:.12,0,a]);
+  }
+  batch(spots,champagne);
   const waterGeometry = new T.CircleGeometry(2.94, 96);
   const water = economical
     ? new T.Mesh(
@@ -133,7 +146,7 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
       )
     : new Reflector(waterGeometry, {
         clipBias: 0.005,
-        color: 0x9dbdb8,
+        color: 0x426362,
         textureWidth: 512,
         textureHeight: 512,
       });
@@ -216,8 +229,8 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   }
   batch(goldFins, brass, economical ? cube : rounded);
   batch(paleFins, champagne, economical ? cube : rounded);
-  const ambient = new T.HemisphereLight(0xffedc6, 0x699294, 1.05);
-  const sun = new T.DirectionalLight(0xffdcab, 2.5);
+  const ambient = new T.HemisphereLight(0xffedc6, 0x699294, 0.54);
+  const sun = new T.DirectionalLight(0xffdcab, 1.85);
   sun.position.set(-3.5, 7.5, 3.8);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
@@ -228,9 +241,9 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   });
   sun.shadow.mapSize.set(economical ? 512 : 1024, economical ? 512 : 1024);
   sun.shadow.normalBias = 0.025;
-  const cool = new T.PointLight(0x90dceb, 85, 16, 2);
+  const cool = new T.PointLight(0x72dfee, 115, 16, 2);
   cool.position.set(5, 3, -3);
-  const glow = new T.PointLight(0xffb371, 145, 18, 2);
+  const glow = new T.PointLight(0xffac63, 135, 18, 2);
   glow.position.set(-0.6, 3.9, -6);
   scene.add(ambient, sun, cool, glow);
   const portal = new T.Vector3(6.1, 1.4, -7.75);
@@ -267,6 +280,7 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
         m.dispose();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
+        if (o.geometry?.type==="TorusGeometry") o.geometry.dispose();
       });
     },
   };

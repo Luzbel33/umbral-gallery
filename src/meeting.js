@@ -1,6 +1,8 @@
 import { t } from "./i18n.js";
 import { client } from "./backend.js";
-import { failure } from "./ui.js";
+import { failure, esc } from "./ui.js";
+import { icon } from "./icons.js";
+import { identity } from "./identity.js";
 export async function joinMeeting(room, position, update, ended) {
   const { data: seat, error } = await client.rpc("join_gallery_visit", {
     room_key: room,
@@ -26,10 +28,31 @@ export async function joinMeeting(room, position, update, ended) {
     revision = "",
     lastPose = "",
     lastActivity = Date.now();
+  let talking = null,
+    unread = 0,
+    synced = false;
+  function speaker(id) {
+    talking = id;
+    if (!mount) return;
+    for (const el of mount.querySelectorAll("[data-peer]"))
+      el.classList.toggle("speaking", el.dataset.peer === id);
+  }
   function refresh() {
     if (!mount) return;
     mount.querySelector("[data-count]").textContent =
       `${t("Grupo")} ${seat.instance} · ${peerCount} ${t("de 6")}${failures ? ` ${t("· Reconectando…")}` : ""}`;
+    const people = mount.querySelector("[data-people]");
+    const roster = peers.map((p) => p.id).join(",");
+    if (people.dataset.revision !== roster) {
+      people.innerHTML = peers
+        .map((peer) => {
+          const { name, color } = identity(peer);
+          return `<span data-peer="${esc(peer.id)}" style="--peer:${color}">${esc(name)}</span>`;
+        })
+        .join("");
+      people.dataset.revision = roster;
+      speaker(talking);
+    }
     const log = mount.querySelector("[data-log]");
     const signature = after + "-" + messages.length;
     if (log.dataset.last !== signature) {
@@ -39,7 +62,15 @@ export async function joinMeeting(room, position, update, ended) {
           const item = document.createElement("p"),
             name = document.createElement("strong");
           name.textContent = m.nick;
-          item.append(name, document.createTextNode(m.body));
+          const stamp = document.createElement("time");
+          stamp.textContent = new Date(m.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          stamp.dateTime = m.created_at;
+          const body = document.createElement("span");
+          body.textContent = m.body;
+          item.append(name, stamp, body);
           return item;
         }),
       );
@@ -72,7 +103,7 @@ export async function joinMeeting(room, position, update, ended) {
       failures = 0;
       if (r.data.p) {
         revision = r.data.r;
-        peers = r.data.p.map(([id, x, z, a]) => ({ id, x, z, a }));
+        peers = r.data.p.map(([id, x, z, a, nick]) => ({ id, x, z, a, nick }));
         peerCount = peers.length + 1;
         update(peers, peerCount);
         lastActivity = Date.now();
@@ -82,9 +113,14 @@ export async function joinMeeting(room, position, update, ended) {
         lastActivity = Date.now();
       }
       if (r.data.m?.length) {
+        if (synced && mount?.classList.contains("collapsed")) {
+          unread = Math.min(40, unread + r.data.m.length);
+          mount.dispatchEvent(new CustomEvent("messages", { detail: unread }));
+        }
         messages = [...messages, ...r.data.m].slice(-40);
         after = messages.at(-1).id;
       }
+      synced = true;
       messages = messages.filter(
         (m) => Date.parse(m.created_at) > Date.now() - 900000,
       );
@@ -107,7 +143,7 @@ export async function joinMeeting(room, position, update, ended) {
             ? 32000
             : failures
               ? Math.min(12000, 1600 * 2 ** failures)
-              : mount
+              : mount && !mount.classList.contains("collapsed")
                 ? 1800
                 : peerCount === 1
                   ? 6000
@@ -119,14 +155,20 @@ export async function joinMeeting(room, position, update, ended) {
     }
   }
   const api = {
+    speaking: (id) => id === talking,
+    seen() {
+      unread = 0;
+      const log = mount?.querySelector("[data-log]");
+      if (log) log.scrollTop = log.scrollHeight;
+    },
     peer: seat.peer,
     instance: seat.instance,
     mount(root, login) {
       voice?.dispose();
       voice = null;
       mount = root;
-      root.innerHTML = `<div class="conversation-heading"><h3>${t("Conversación")}</h3><span data-count></span></div><div class="chat-log" role="log" aria-live="polite" aria-label="${t("Mensajes del grupo")}" data-log></div>
-  ${session ? `<form class="chat-form"><label class="sr-only" for="chat-message">${t("Mensaje")}</label><input id="chat-message" autocomplete="off" maxlength="400" required placeholder="${t("Escribí al grupo…")}"><button class="primary">${t("Enviar")}</button></form><div class="voice-controls"><button class="secondary" data-listen>${t("Activar voz")}</button><button class="secondary speak" data-talk disabled>${t("Mantené para hablar")}</button></div><small>${t("La voz se comparte con tu grupo mientras mantenés presionado. Los mensajes se ven durante 15 minutos.")}</small>` : `<p>${t("Podés leer como visitante.")} <button class="text-btn" data-login>${t("Ingresá para escribir y hablar.")}</button></p>`}
+      root.innerHTML = `<div class="conversation-heading"><h3>${t("Conversación")}</h3><span data-count></span></div><div data-people></div><div class="chat-log" role="log" aria-live="polite" aria-label="${t("Mensajes del grupo")}" data-log></div>
+  ${session ? `<form class="chat-form"><label class="sr-only" for="chat-message">${t("Mensaje")}</label><input id="chat-message" autocomplete="off" maxlength="400" required placeholder="${t("Escribí al grupo…")}"><button class="primary" aria-label="${t("Enviar")}">${icon("send")}</button></form><div class="voice-controls"><button class="secondary" aria-pressed="false" data-listen>${t("Activar voz")}</button><button class="secondary speak" data-talk disabled>${t("Mantené para hablar")}</button></div><small>${t("La voz se comparte con tu grupo mientras mantenés presionado. Los mensajes se ven durante 15 minutos.")}</small>` : `<p>${t("Podés leer como visitante.")} <button class="text-btn" data-login>${t("Ingresá para escribir y hablar.")}</button></p>`}
   <p data-feedback role="status" class="form-status"></p>`;
       refresh();
       if (!session) {
@@ -139,7 +181,7 @@ export async function joinMeeting(room, position, update, ended) {
         e.preventDefault();
         const input = form.querySelector("input"),
           msg = input.value.trim();
-        if (!msg) return;
+        if (!msg || form.querySelector("button").disabled) return;
         const btn = form.querySelector("button");
         btn.disabled = true;
         try {
@@ -148,7 +190,8 @@ export async function joinMeeting(room, position, update, ended) {
             message: msg,
           });
           if (r.error) throw r.error;
-          input.value = "";
+          if (input.value.trim() === msg) input.value = "";
+          input.focus();
           feedback.textContent = "";
         } catch (e) {
           feedback.textContent = failure(e);
@@ -163,17 +206,27 @@ export async function joinMeeting(room, position, update, ended) {
           voice.dispose();
           voice = null;
           listen.textContent = t("Activar voz");
+          listen.setAttribute("aria-pressed", "false");
+          feedback.textContent = "";
+          speaker(null);
           return;
         }
         voiceLoading = true;
         listen.disabled = true;
         try {
           const { connectVoice } = await import("./voice.js");
-          const v = await connectVoice(seat, root);
+          if (closed || !root.isConnected) return;
+          const v = await connectVoice(seat, root, speaker, () => {
+            voice = null;
+            listen.textContent = t("Activar voz");
+            listen.setAttribute("aria-pressed", "false");
+            feedback.textContent = t("El canal de voz no está disponible.");
+          });
           if (closed || root !== mount || !root.isConnected) v.dispose();
           else {
             voice = v;
             listen.textContent = t("Silenciar voz");
+            listen.setAttribute("aria-pressed", "true");
             feedback.textContent = t(
               "Voz conectada. El micrófono está apagado.",
             );
@@ -185,6 +238,9 @@ export async function joinMeeting(room, position, update, ended) {
           listen.disabled = false;
         }
       };
+    },
+    releaseMic() {
+      voice?.release();
     },
     unmount() {
       mount = null;

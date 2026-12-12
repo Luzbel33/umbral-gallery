@@ -24,9 +24,18 @@ export async function showPatio(walk, login, user, isCurrent) {
   $("#patio-walk").onclick = walk;
   let meeting = null,
     closed = false;
-  const join = $("#join-patio"),
+  let join = $("#join-patio"),
     host = $("#patio-chat");
-  join.onclick = async () => {
+  const welcome = host.innerHTML;
+  function reset() {
+    meeting?.dispose();
+    meeting = null;
+    host.innerHTML = welcome;
+    join = $("#join-patio");
+    join.onclick = connect;
+  }
+  join.onclick = connect;
+  async function connect() {
     join.disabled = true;
     try {
       const { joinMeeting } = await import("./meeting.js");
@@ -35,8 +44,12 @@ export async function showPatio(walk, login, user, isCurrent) {
         () => ({ x: 0, z: 6.6, a: 0 }),
         () => {},
         () => {
-          if (isCurrent())
-            host.textContent = t("La visita venció. Volvé a entrar al patio.");
+          if (isCurrent()) {
+            reset();
+            host.querySelector("[role=status]").textContent = t(
+              "La visita venció. Volvé a entrar al patio.",
+            );
+          }
         },
       );
       if (closed || !isCurrent()) {
@@ -45,11 +58,16 @@ export async function showPatio(walk, login, user, isCurrent) {
       }
       meeting = m;
       m.mount(host, login);
+      const leave = document.createElement("button");
+      leave.className = "text-btn";
+      leave.textContent = t("Salir del grupo");
+      leave.onclick = reset;
+      host.append(leave);
     } catch (e) {
       host.querySelector("[role=status]").textContent = failure(e);
       join.disabled = false;
     }
-  };
+  }
   return () => {
     closed = true;
     meeting?.dispose();
