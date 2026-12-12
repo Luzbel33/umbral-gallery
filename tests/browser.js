@@ -1,8 +1,12 @@
 import { test as base, expect } from "@playwright/test";
 
 // Never let background automation capture or confine the desktop cursor.
-export function isolatePointer(context) {
-  return context.addInitScript(() => {
+export async function isolatePointer(context) {
+  // Keep synthetic visitors out of the public presence counter.
+  await context.route("**/rest/v1/rpc/gallery_pulse", (route) =>
+    route.fulfill({ json: [1, 0, 0] }),
+  );
+  await context.addInitScript(() => {
     let target = null;
     function change(next) {
       if (target === next) return;

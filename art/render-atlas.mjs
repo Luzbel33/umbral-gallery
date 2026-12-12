@@ -13,7 +13,7 @@ const browser = await chromium.launch({
 });
 try {
   const ctx = await browser.newContext({
-    viewport: { width: 1032, height: 860 },
+    viewport: { width: 1500, height: 1000 },
     reducedMotion: "reduce",
   });
   await ctx.addInitScript(() => {
@@ -23,29 +23,41 @@ try {
   await ctx.route("**/rest/v1/**", (route) => route.abort());
   const page = await ctx.newPage();
   await page.goto(url.href);
-  await page.locator("#atlas.live canvas").waitFor();
-  for (const name of ["estratos", "frecuencia", "orbital", "intervalos"]) {
-    const data = await page.evaluate(async (name) => {
-      const canvas = document.querySelector("#atlas canvas");
-      const button = document.querySelector(
-        '[data-show="' +
-          ["estratos", "frecuencia", "orbital", "intervalos"].indexOf(name) +
-          '"]',
+  await page.waitForLoadState("networkidle");
+  for (const mode of ["object", "atlas"]) {
+    if (mode === "atlas") await page.locator("#morph").click();
+    await page.locator("#atlas.live canvas").waitFor();
+    for (const [index, name] of [
+      "estratos",
+      "frecuencia",
+      "orbital",
+      "intervalos",
+    ].entries()) {
+      const data = await page.evaluate(
+        ({ index, mode }) => {
+          const canvas = document.querySelector("#atlas canvas");
+          document.querySelector('[data-show="' + index + '"]').click();
+          // Read before the compositor clears the drawing buffer.
+          return new Promise((resolve) =>
+            requestAnimationFrame(() => {
+              resolve(
+                canvas.toDataURL("image/webp", mode === "object" ? 0.92 : 0.81),
+              );
+            }),
+          );
+        },
+        { index, mode },
       );
-      button.click();
-      // Read in the same frame as the draw, before the compositor clears the buffer.
-      return new Promise((resolve) =>
-        requestAnimationFrame(() =>
-          resolve(canvas.toDataURL("image/webp", 0.81)),
+      const bytes = Buffer.from(data.split(",")[1], "base64");
+      if (bytes.length < 6000) throw new Error("Empty render for " + name);
+      await writeFile(
+        new URL(
+          "../public/art/" + mode + "-" + name + ".webp",
+          import.meta.url,
         ),
+        bytes,
       );
-    }, name);
-    const bytes = Buffer.from(data.split(",")[1], "base64");
-    if (bytes.length < 15000) throw new Error("Empty render for " + name);
-    await writeFile(
-      new URL("../public/art/atlas-" + name + ".webp", import.meta.url),
-      bytes,
-    );
+    }
   }
 } finally {
   await browser.close();

@@ -6,15 +6,15 @@ export function guide() {
     [
       pick("Entrar y guardar salas", "Visiting and saving rooms"),
       pick(
-        "Desde Explorar podés filtrar por disciplina, abrir una muestra en la web o recorrerla en 3D. En PC caminá con WASD. Esc libera el cursor y un clic en la sala vuelve a ocultarlo. También podés arrastrar para mirar. En celular, movete con el joystick izquierdo y girá con el pulgar derecho. El marcador guarda hasta 100 salas. Como invitado se quedan en ese navegador; con cuenta se guardan en tu perfil.",
+        "Desde Salas podés filtrar por disciplina, abrir una muestra en la web o recorrerla en 3D. En PC caminá con WASD. Esc libera el cursor y un clic en la sala vuelve a ocultarlo. También podés arrastrar para mirar. En celular, movete con el joystick izquierdo y girá con el pulgar derecho. El marcador guarda hasta 100 salas. Como invitado se quedan en ese navegador; con cuenta se guardan en tu perfil.",
         "Browse by discipline. Open an exhibition on the web or walk through it in 3D. On desktop, walk with WASD. Esc releases the cursor. Click the room to resume or drag to look around. On mobile use the left stick to walk and the right thumb to look. Bookmark up to 100 rooms. Guest bookmarks stay in that browser. Signed-in bookmarks follow your account.",
       ),
     ],
     [
       pick("Crear una cuenta", "Creating an account"),
       pick(
-        "Elegí Registrarme. Inventá un usuario de 3 a 24 letras, números o guion bajo y una contraseña de al menos 10 caracteres. Guardá el código de recuperación. Después entrás desde Ingresar. No hace falta correo ni crear una sala. Si ya usabas una llave, en Ingresar elegí el acceso anterior del dispositivo.",
-        "Choose Sign up. Pick a username of 3–24 letters, digits or underscores and a password of at least 10 characters. Save the recovery code. Next time choose Sign in. No email or room is required. Previous passkey users can choose the device sign-in option under Sign in.",
+        "Abrí el menú y elegí Registrarme. Inventá un usuario de 3 a 24 letras, números o guion bajo y una contraseña de al menos 10 caracteres. Guardá el código de recuperación. Después entrás desde Ingresar. No hace falta correo ni crear una sala. Si ya usabas una llave, en Ingresar elegí el acceso anterior del dispositivo.",
+        "Open the menu and choose Sign up. Pick a username of 3–24 letters, digits or underscores and a password of at least 10 characters. Save the recovery code. Next time choose Sign in. No email or room is required. Previous passkey users can choose the device sign-in option under Sign in.",
       ),
     ],
     [

@@ -33,6 +33,7 @@ async function actor(mobile = false) {
     permissions: ["microphone"],
   });
   const p = await ctx.newPage();
+  await p.addInitScript(() => { Element.prototype.requestPointerLock = undefined; });
   await p.addInitScript(() => {
     window.qaRMS = 0;
     window.qaTracks = [];
@@ -70,6 +71,7 @@ async function actor(mobile = false) {
 }
 async function account(a, name, register = true) {
   const p = a.p;
+  await p.locator("#menu-toggle").click();
   await p
     .getByRole("button", {
       name: register ? "Registrarme" : "Ingresar",
@@ -184,6 +186,7 @@ try {
   );
   await other.ctx.close();
   console.log("PASS optional account, repeat login and cross-device favorite");
+  await p.locator("#menu-toggle").click();
   await p.locator("#studio").click();
   await expect(p.getByRole("heading", { name: "Mi espacio" })).toBeVisible();
   await p.locator("#create-room").click();
@@ -426,6 +429,7 @@ try {
   await expect(p.locator("#sound")).toHaveAttribute("aria-pressed", "true");
   await p.goto(site);
   await expect(p.locator("#studio-label")).toHaveText("Mi espacio");
+  await p.locator("#menu-toggle").click();
   await p.locator("#studio").click();
   await p.getByLabel("Mostrar mi sala").uncheck();
   await p.locator("#room-form [type=submit]").click();

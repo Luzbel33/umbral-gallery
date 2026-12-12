@@ -143,10 +143,12 @@ try {
   for (const [name, engine, launch, device] of selected) {
     const browser = await engine.launch(launch);
     const p = await browser.newPage({ ...device, locale: "es-AR" });
+    await p.addInitScript(() => { Element.prototype.requestPointerLock = undefined; });
     const handle = "media_" + randomBytes(6).toString("hex");
     let id, session;
     try {
       await p.goto(site + "?guia=1");
+      await p.locator("#menu-toggle").click();
       await p.locator("#studio").click();
       await p.locator("[name=handle]").fill(handle);
       await p.locator("[name=password]").fill(randomBytes(16).toString("hex"));
@@ -164,6 +166,7 @@ try {
         const probe = await admin.rpc("probe_gallery_media", { owner_key: id });
         if (probe.error) throw probe.error;
       }
+      await p.locator("#menu-toggle").click();
       await p.locator("#studio").click();
       await p.locator("#create-room").click();
       await p.locator("[data-studio-tab=works]").click();

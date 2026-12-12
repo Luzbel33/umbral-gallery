@@ -64,7 +64,7 @@ test("the static fallback supports all four exhibitions without WebGL", async ({
     const poster = page.locator("#hero-image");
     await expect(poster).toHaveAttribute(
       "src",
-      new RegExp("atlas-" + id + "\\.webp"),
+      new RegExp("object-" + id + "\\.webp"),
     );
     await expect
       .poll(() => poster.evaluate((img) => img.naturalWidth))
@@ -78,4 +78,45 @@ test("the static fallback supports all four exhibitions without WebGL", async ({
   }
   await page.locator("#hero-focus").click();
   await expect(page.locator(".zoom-stage img")).toBeVisible();
+});
+
+test("the alternate sculpture, room index and workshop are reachable", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("./?lang=es");
+  await expect(page.locator("#atlas.live canvas")).toBeVisible({
+    timeout: 12000,
+  });
+  await page.locator("#morph").click();
+  await expect(page.locator(".hero")).toHaveClass(/butterfly/);
+  await expect(page.locator("#hero-image")).toHaveAttribute(
+    "src",
+    /atlas-estratos/,
+  );
+  await expect(page.locator("#atlas.live canvas")).toHaveCount(1);
+  await page.locator("#menu-toggle").click();
+  await expect(page.locator("#signin")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#menu-toggle")).toBeFocused();
+  await page.locator("#explore-link").click();
+  await expect(page.locator("#catalog-title")).toBeInViewport();
+  if (!isMobile) {
+    const room = page.locator(".card-caption h3 a").nth(1);
+    await room.focus();
+    await expect(page.locator(".room-preview")).toHaveAttribute(
+      "href",
+      /frecuencia/,
+    );
+  }
+  await page.locator(".offer [data-demo]").click();
+  await expect(page.locator("#panel")).toBeVisible();
+});
+
+test("menu opens login without submitting credentials", async ({ page }) => {
+  await page.goto("./?lang=es");
+  await page.locator("#menu-toggle").click();
+  await page.locator("#signin").click();
+  await expect(page.locator("#auth-form [name=handle]")).toBeVisible();
+  await expect(page.locator("#site-menu")).toBeHidden();
 });

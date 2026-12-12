@@ -4,7 +4,7 @@
     <base href="%BASE_URL%" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101010" />
+    <meta name="theme-color" content="#f4f2eb" />
     <title>Umbral — Virtual art gallery</title>
     <meta
       name="description"
@@ -26,7 +26,7 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./favicon.svg" />
-    <link rel="preload" as="image" href="./art/atlas-estratos.webp" />
+    <link rel="preload" as="image" href="./art/object-estratos.webp" />
   </head>
   <body>
     <a class="skip" href="#main"
@@ -39,159 +39,233 @@
           href="./"
           aria-label="Umbral home"
           data-es-label="Umbral, inicio"
-          ><img src="./favicon.svg" alt="" />UMBRAL</a
         >
-        <nav aria-label="Main navigation" data-es-label="Principal">
-          <a id="explore-link" href="./" class="current"
-            ><span data-icon="compass"></span
-            ><span data-es="Explorar">Explore</span></a
-          ><a href="?vista=guardadas" id="saved-link"
-            ><span data-icon="bookmark"></span
-            ><span data-es="Guardadas">Saved</span></a
+          <img src="./sigil.svg" alt="" />
+          <span
+            ><b>Umbral</b
+            ><span data-es="Galería digital">Digital gallery</span></span
           >
+        </a>
+        <nav aria-label="Main navigation" data-es-label="Principal">
+          <a id="explore-link" href="./#salas" class="current"
+            ><span data-es="Salas">Rooms</span><span data-icon="down"></span
+          ></a>
           <a data-nav href="?sala=patio" id="patio-link"
-            ><span data-icon="users"></span
             ><span data-es="Patio">Atrium</span></a
           >
-          <button type="button" id="pulse" aria-haspopup="dialog">
-            <canvas aria-hidden="true" width="110" height="58"></canvas>
-            <span id="pulse-count">—</span
-            ><span data-es="en línea">online</span>
-          </button>
-          <button
-            id="language-switch"
-            class="plain language-switch"
-            type="button"
-            aria-label="Español"
-            lang="es"
+          <a href="?vista=guardadas" id="saved-link"
+            ><span data-es="Guardadas">Saved</span></a
           >
-            ES
-          </button>
         </nav>
-        <div class="account">
-          <button id="signin" class="plain">
-            <span data-es="Ingresar">Sign in</span></button
-          ><button id="studio" class="primary small">
-            <span id="studio-label"
-              ><span data-es="Registrarme">Sign up</span></span
-            >
+        <button type="button" id="pulse" aria-haspopup="dialog">
+          <canvas aria-hidden="true" width="110" height="58"></canvas>
+          <span id="pulse-count">—</span><span data-es="en línea">online</span>
+        </button>
+        <button
+          id="language-switch"
+          class="plain language-switch"
+          type="button"
+          aria-label="Español"
+          lang="es"
+        >
+          ES
+        </button>
+        <button
+          id="menu-toggle"
+          aria-controls="site-menu"
+          aria-expanded="false"
+        >
+          <span data-es="Menú">Menu</span><i></i>
+        </button>
+        <div id="site-menu" hidden>
+          <div class="account">
+            <button id="signin" class="plain">
+              <span data-es="Ingresar">Sign in</span>
+            </button>
+            <button id="studio" class="primary small">
+              <span id="studio-label"
+                ><span data-es="Registrarme">Sign up</span></span
+              >
+            </button>
+          </div>
+          <button data-exhibit>
+            <span data-es="Exponer mi arte">Exhibit my work</span
+            ><span data-icon="plus"></span>
           </button>
+          <a data-nav href="?sala=taller"
+            ><span data-es="Sala de ejemplo">Example room</span
+            ><span data-icon="external"></span
+          ></a>
+          <a data-nav href="?guia=1"
+            ><span data-es="Cómo funciona">How it works</span
+            ><span data-icon="external"></span
+          ></a>
         </div>
       </div>
     </header>
     <main id="main" class="shell">
       <section class="hero" aria-labelledby="hero-title">
-        <div class="aura" aria-hidden="true"></div>
-        <div id="atlas" aria-hidden="true">
-          <img
-            id="hero-image"
-            fetchpriority="high"
-            src="./art/atlas-estratos.webp"
-            alt=""
-          />
+        <div class="type-wall">
+          <svg
+            class="masthead"
+            role="img"
+            aria-label="UMBRAL"
+            viewBox="0 0 1385 264"
+            preserveAspectRatio="none"
+            fill="currentColor"
+            fill-rule="evenodd"
+          >
+            <path
+              d="M0 0H67V156Q67 206 110 206T153 156V0H220V158Q220 264 110 264T0 158Z"
+            />
+            <path
+              d="M231 260V0H321L366 148 410 0H500V260H438V100L389 260H341L293 100V260Z"
+            />
+            <path
+              d="M512 0H636Q721 0 721 68Q721 110 682 124Q730 137 730 188Q730 260 643 260H512ZM579 51V103H630Q655 103 655 76Q655 51 630 51ZM579 154V208H636Q662 208 662 181Q662 154 634 154Z"
+            />
+            <path
+              d="M739 260V0H865Q957 0 957 85Q957 143 907 164L961 260H886L838 175H806V260ZM806 54V121H854Q888 121 888 87Q888 54 854 54Z"
+            />
+            <path
+              d="M969 260 1042 0H1122L1202 260H1137L1125 217H1043L1031 260ZM1058 162H1109L1083 61Z"
+            />
+            <path d="M1211 0H1278V202H1385V260H1211Z" />
+          </svg>
         </div>
-        <div class="hero-copy">
-          <p class="kicker">
-            <i></i>
-            <span id="hero-medium">Photography</span
-            ><span id="hero-credit">USGS EROS</span>
-          </p>
-          <h1 id="hero-title" aria-live="polite" aria-atomic="true">
-            Strata <em>of Light</em>
-          </h1>
-          <p id="hero-desc">
-            <span
-              data-es="El delta del Paraná, el río Colorado y los Andes vistos desde el espacio. Tres paisajes de la colección Earth As Art."
-              >The Paraná Delta, the Colorado River and the Andes seen from
-              space. Three landscapes from the Earth As Art collection.</span
-            >
-          </p>
-          <div class="hero-actions">
-            <a id="hero-enter" class="primary" href="?sala=estratos&amp;modo=3d"
-              ><span data-icon="box"></span>
-              <span data-es="Recorrer en 3D">Explore in 3D</span> </a
-            ><a
-              data-nav
-              id="hero-detail"
-              class="hero-detail"
-              href="./salas/estratos/"
-              ><span data-es="Ver exposición">View exhibition</span
-              ><span data-icon="external"></span
-            ></a>
+        <div class="plinth">
+          <div class="floor-shadow"></div>
+          <div id="atlas" aria-hidden="true">
+            <img
+              id="hero-image"
+              fetchpriority="high"
+              src="./art/object-estratos.webp"
+              alt=""
+            />
           </div>
         </div>
-        <button
-          type="button"
-          id="hero-focus"
-          class="round"
-          aria-label="Enlarge artwork"
-          data-es-label="Ampliar obra"
-        >
-          <span data-icon="expand"></span>
-        </button>
-        <button
-          type="button"
-          class="round"
-          id="motion"
-          aria-label="Pause animation"
-        ></button>
-        <div class="plate">
-          <span id="slide-no"></span>
-          <span id="plate-name"></span>
+        <div class="tools">
+          <button type="button" id="morph">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.55"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 12C8 3 2 2 2 6S2 13 6 13C0 20 9 23 12 15C15 23 24 20 18 13C22 13 22 10 22 6S16 3 12 12ZM12 17V10L10 6M12 10L14 6"
+              />
+            </svg>
+            <span data-es="Metamorfosis">Metamorphosis</span>
+          </button>
+          <button
+            type="button"
+            id="motion"
+            aria-label="Pause animation"
+          ></button>
+        </div>
+        <div class="edition-info">
+          <p class="metadata">
+            <span id="hero-medium">Photography</span><i></i
+            ><span id="hero-credit">USGS EROS</span>
+          </p>
+          <a data-nav id="hero-detail" href="./salas/estratos/">
+            <h1 id="hero-title" aria-live="polite" aria-atomic="true">
+              Strata of Light
+            </h1>
+            <span data-icon="external"></span>
+          </a>
+          <p id="hero-desc"></p>
         </div>
         <div class="hero-pager">
           <button
             data-slide="-1"
-            class="round"
             aria-label="Previous exhibition"
             data-es-label="Exposición anterior"
           >
             <span data-icon="back"></span>
           </button>
-          <div id="samples"></div>
+          <div class="dial">
+            <span id="slide-no"></span>
+            <div id="samples"></div>
+            <span>04</span>
+          </div>
           <button
             data-slide="1"
-            class="round"
             aria-label="Next exhibition"
             data-es-label="Exposición siguiente"
           >
             <span data-icon="arrow"></span>
           </button>
         </div>
+        <div class="enter-box">
+          <a id="hero-enter" class="primary" href="?sala=estratos&amp;modo=3d"
+            ><span data-es="Entrar en 3D">Enter in 3D</span
+            ><span data-icon="external"></span
+          ></a>
+          <button type="button" id="hero-focus">
+            <span data-icon="expand"></span
+            ><span data-es="Ampliar obra">Enlarge artwork</span>
+          </button>
+        </div>
       </section>
-      <section class="catalog" aria-labelledby="catalog-title">
+      <section class="catalog" id="salas" aria-labelledby="catalog-title">
         <div class="section-heading">
-          <div>
-            <h2 id="catalog-title">
-              <span data-es="Explorar salas">Explore rooms</span>
-            </h2>
-          </div>
+          <h2 id="catalog-title">
+            <span data-es="Explorar salas">Explore rooms</span>
+          </h2>
           <div class="catalog-actions">
-            <a class="example-link" data-nav href="?sala=taller"
-              ><span data-es="Sala de ejemplo">Example room</span
-              ><span data-icon="external"></span
-            ></a>
-            <button class="exhibit-action" type="button" data-exhibit>
-              <span data-icon="plus"></span>
-              <span data-es="Exponer mi arte">Exhibit my work</span></button
-            ><button
+            <button
               class="filter-toggle"
               id="filters-toggle"
               aria-expanded="false"
               aria-controls="filters"
             >
-              <span data-icon="filter"></span>
-              <span data-es="Disciplinas">Disciplines</span>
-              <span data-icon="down"></span>
+              <span data-icon="filter"></span
+              ><span data-es="Disciplinas">Disciplines</span
+              ><span data-icon="down"></span>
             </button>
           </div>
         </div>
         <div id="filters" class="filters"></div>
-        <div id="cards" class="cards"></div>
+        <div class="room-browser">
+          <a class="room-preview" data-nav tabindex="-1" hidden></a>
+          <div id="cards" class="cards"></div>
+        </div>
         <p class="notice" id="catalog-status" role="status"></p>
         <button class="secondary more" id="more" hidden>
           <span data-es="Ver más salas">Show more rooms</span>
         </button>
+      </section>
+      <section class="artist-invite">
+        <div>
+          <h2 data-es="¿Qué mostrarías acá?">What would you show here?</h2>
+          <p
+            data-es="Colgá una foto, sumá una pista o montá una escultura. Probá el taller sin crear una cuenta."
+          >
+            Hang a photo, add a track or install a sculpture. Try the studio
+            without an account.
+          </p>
+          <div class="offer">
+            <button data-demo>
+              <span data-es="Probar el taller">Try the studio</span
+              ><span data-icon="external"></span>
+            </button>
+            <button data-exhibit>
+              <span data-es="Exponer mi arte">Exhibit my work</span
+              ><span data-icon="plus"></span>
+            </button>
+          </div>
+        </div>
+        <a data-nav href="?sala=taller"
+          ><img alt="" loading="lazy" src="./art/cover-taller.webp" /><span
+            data-es="Sala de ejemplo"
+            >Example room</span
+          ><span data-icon="external"></span
+        ></a>
       </section>
     </main>
     <footer class="shell foot">

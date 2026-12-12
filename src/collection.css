@@ -1,0 +1,543 @@
+/* The room directory is an index with a shared, full-size preview. */
+.index-view .catalog {
+  margin: 0;
+  padding: clamp(46px, 6vw, 120px) 0;
+  border: 0;
+  font-family: var(--sans);
+}
+.catalog .section-heading {
+  margin: 0 0 clamp(28px, 4vw, 84px);
+}
+.catalog h2,
+.artist-invite h2,
+.works h2 {
+  font: 580 clamp(48px, 7.7vw, 166px)/0.98 var(--sans);
+  letter-spacing: -0.057em;
+  word-spacing: 0.045em;
+}
+.catalog h2::after {
+  content: ".";
+  color: var(--signal);
+}
+.catalog-actions .filter-toggle {
+  border-radius: 3px;
+  border-color: #74746b;
+  background: none;
+  padding: 13px 18px;
+}
+.catalog-actions .filter-toggle:is(:hover, .filtered, [aria-expanded="true"]) {
+  border-color: var(--signal);
+}
+.filters .chip {
+  border-radius: 2px;
+  min-height: 42px;
+  font-size: 14px;
+}
+.filters .chip.active {
+  background: var(--signal);
+}
+.room-browser {
+  display: grid;
+  grid-template-columns: 41fr 55fr;
+  align-items: start;
+  gap: 4%;
+}
+.room-preview {
+  display: block;
+  position: sticky;
+  top: 4vh;
+  background: var(--surface);
+  overflow: hidden;
+  aspect-ratio: 1.04;
+  max-height: 75vh;
+}
+.room-preview img,
+.room-preview .room-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.room-preview:after {
+  content: "↗";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font: 500 34px/1 var(--sans);
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  background: var(--signal);
+  color: #181817;
+}
+.room-preview:hover:after {
+  background: var(--paper);
+}
+.room-browser:has(.room-preview[hidden]) {
+  display: block;
+}
+.room-browser .cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  counter-reset: index;
+  min-width: 0;
+}
+.room-browser .card {
+  counter-increment: index;
+  border-top: 1px solid #5d5b56;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 28px);
+  min-height: clamp(106px, 10vw, 188px);
+  padding: 18px 0;
+}
+.room-browser .card:last-child {
+  border-bottom: 1px solid #5d5b56;
+}
+.room-browser .card::before {
+  content: counter(index, decimal-leading-zero);
+  font: 500 13px/1 var(--mono);
+  color: #b5b1aa;
+  align-self: start;
+  padding-top: 9px;
+}
+.room-browser .card .card-cover {
+  display: none;
+}
+.room-browser .card .bookmark {
+  position: static;
+  order: 1;
+  flex: none;
+  padding: 0;
+  background: none;
+  border: none;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+.room-browser .card .bookmark.selected,
+.room-browser .card .bookmark:hover {
+  color: var(--accent);
+}
+.room-browser .card .bookmark svg {
+  width: 21px;
+  height: 21px;
+}
+.room-browser .card-caption {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  gap: 8px;
+}
+.room-browser .card h3 {
+  font: 520 clamp(28px, 3.25vw, 75px)/1.06 var(--sans);
+  letter-spacing: -0.044em;
+  word-spacing: 0.035em;
+  transition:
+    color 0.24s,
+    transform 0.38s;
+}
+.room-browser .card h3 a:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.room-browser .card p {
+  margin-top: 9px;
+  line-height: 1.35;
+  font-size: clamp(13px, 1.1vw, 24px);
+}
+.room-browser .card p span {
+  color: #f4f1e7;
+}
+.room-browser .card p span:before {
+  content: "/";
+  color: #848379;
+  margin: 0 9px;
+}
+.room-browser .card.featured-row h3 {
+  color: var(--accent);
+}
+.room-browser .card-arrow {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border-color: #706d66;
+}
+.room-browser .card-arrow:hover {
+  color: var(--ink);
+  background: var(--signal);
+  border-color: transparent;
+}
+.room-browser :is(.card-arrow, button) {
+  position: relative;
+  z-index: 1;
+}
+.artist-invite {
+  background: var(--signal);
+  color: var(--ink);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 52fr 40fr;
+  gap: 8%;
+  padding: clamp(42px, 6vw, 108px) var(--edge);
+  margin-inline: calc(-1 * var(--edge));
+  overflow: hidden;
+  font-family: var(--sans);
+}
+.artist-invite h2 {
+  max-width: 11ch;
+  font-weight: 690;
+}
+.artist-invite p {
+  font-size: clamp(17px, 1.45vw, 30px);
+  line-height: 1.36;
+  letter-spacing: -0.032em;
+  max-width: 37ch;
+  margin: 28px 0;
+}
+.artist-invite > a {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  min-height: 330px;
+  background: #161613;
+  color: white;
+  padding: 18px;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.artist-invite img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.artist-invite > a :is(span, svg) {
+  align-self: end;
+  position: relative;
+  z-index: 1;
+}
+.artist-invite > a::after {
+  position: absolute;
+  inset: 60% 0 0;
+  content: "";
+  background: linear-gradient(transparent, #111b);
+}
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.offer button {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 0;
+  min-height: 54px;
+  font-weight: 600;
+  letter-spacing: -0.037em;
+}
+.offer button:first-child {
+  padding-inline: 18px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 2px;
+}
+.offer button:first-child:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.offer button:focus-visible,
+.artist-invite > a:focus-visible {
+  outline-color: black;
+}
+.foot {
+  font-family: var(--sans);
+  padding-block: 32px;
+}
+.foot a:hover {
+  color: var(--accent);
+}
+/* A room's editorial page pairs the visitor route with the actual interior. */
+#main:has(.detail) {
+  max-width: none;
+  width: 100%;
+  padding-inline: var(--edge);
+  font-family: var(--sans);
+}
+#main:has(.detail) .crumb {
+  display: flex;
+  width: fit-content;
+  position: relative;
+  z-index: 2;
+  color: var(--ink);
+  margin: 0;
+  padding-block: 26px;
+}
+#main:has(.detail) .crumb:hover {
+  color: #b03312;
+}
+#main:has(.detail) {
+  background: linear-gradient(to bottom, var(--paper) 80px, var(--bg) 80px);
+}
+#main .detail {
+  margin-inline: calc(-1 * var(--edge));
+  padding: 0 var(--edge) clamp(30px, 4.6vw, 110px);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 0;
+  grid-template-columns: minmax(0, 41fr) minmax(0, 55fr);
+}
+.detail .detail-cover {
+  order: 1;
+  border-radius: 0;
+  min-height: clamp(370px, 38vw, 900px);
+}
+.detail .detail-copy {
+  color: var(--ink);
+  --muted: #494741;
+  --accent: #201e18;
+  min-width: 0;
+}
+.detail .detail-copy h1 {
+  font: 650 clamp(51px, 6.1vw, 154px)/0.94 var(--sans);
+  letter-spacing: -0.049em;
+  word-spacing: 0.049em;
+  font-stretch: 94%;
+}
+.detail .detail-copy .kicker {
+  color: #923317;
+}
+.detail .detail-copy .row {
+  color: var(--paper);
+}
+.detail .detail-copy .primary {
+  background: var(--signal);
+  color: var(--ink);
+  border: none;
+  border-radius: 2px;
+}
+.detail .detail-copy .primary:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.detail .detail-copy .round {
+  background: none;
+  color: var(--ink);
+  border-color: #2227;
+  width: 46px;
+  height: 46px;
+}
+.detail .detail-copy .round:hover {
+  background: #1111;
+}
+.detail .detail-copy .round.selected {
+  background: var(--signal);
+}
+.detail-copy .artist-jump {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.detail-copy .profile-links a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.detail .detail-copy > p:not(.kicker) {
+  font-size: clamp(16px, 1.4vw, 24px);
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+}
+.detail + .artist-profile {
+  border-top: 0;
+  margin: 0;
+  padding-block: 4vw;
+}
+.works h2 {
+  font-size: clamp(42px, 5vw, 110px);
+  margin: 50px 0 38px;
+}
+.piece {
+  border-radius: 1px;
+}
+.pieces h3 {
+  font-size: clamp(23px, 2vw, 46px);
+  font-weight: 550;
+}
+@media (max-width: 900px) {
+  .room-browser {
+    grid-template-columns: 36fr 60fr;
+  }
+  .room-preview {
+    aspect-ratio: 0.78;
+  }
+  .room-browser .card-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .room-browser .card h3 {
+    font-size: 30px;
+  }
+  .offer {
+    gap: 12px;
+  }
+  .offer button {
+    gap: 8px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 750px) {
+  .catalog h2 {
+    font-size: clamp(36px, 7.8vw, 58px);
+  }
+  .catalog .section-heading {
+    gap: 10px;
+    margin-bottom: 25px;
+  }
+  .catalog-actions .filter-toggle {
+    font-size: 12px;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .room-browser {
+    display: block;
+  }
+  .room-preview {
+    display: none;
+  }
+  .room-browser .card {
+    gap: 8px;
+    flex-wrap: nowrap;
+    min-height: 99px;
+    padding-block: 15px;
+  }
+  .room-browser .card::before {
+    display: none;
+  }
+  .room-browser .card .card-cover {
+    display: block;
+    width: 20%;
+    aspect-ratio: 1/1.14;
+    border-radius: 0;
+  }
+  .room-browser .card .tag {
+    display: none;
+  }
+  .room-browser .card h3 a:after {
+    display: none;
+  }
+  .room-browser .card p {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .room-browser .card p span {
+    display: block;
+    color: #ccc9bd;
+  }
+  .room-browser .card p span:before {
+    display: none;
+  }
+  .room-browser .card h3 {
+    font-size: clamp(21px, 5.2vw, 30px);
+  }
+  .room-browser .card.featured-row h3 {
+    color: var(--paper);
+  }
+  .room-browser .card-caption {
+    gap: 6px;
+  }
+  .room-browser .card .bookmark {
+    width: 38px;
+    height: 44px;
+  }
+  .room-browser .card-arrow {
+    width: 40px;
+    height: 40px;
+  }
+  .artist-invite {
+    display: block;
+  }
+  .artist-invite h2 {
+    font-size: clamp(44px, 13.4vw, 82px);
+  }
+  .artist-invite p {
+    margin: 20px 0;
+  }
+  .artist-invite > a {
+    margin-top: 32px;
+    min-height: 0;
+    aspect-ratio: 1.55;
+  }
+  .offer {
+    gap: 16px;
+  }
+  .offer button {
+    min-height: 48px;
+  }
+  .offer button:first-child {
+    padding-inline: 12px;
+  }
+  #main .detail {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .detail .detail-cover {
+    order: 0;
+    min-height: 0;
+    aspect-ratio: 1.58;
+  }
+  .detail .detail-copy {
+    width: 100%;
+    padding-block: 0;
+  }
+  .detail .detail-copy h1 {
+    font-size: clamp(45px, 11vw, 80px);
+  }
+  .detail + .artist-profile {
+    padding-block: 28px;
+  }
+}
+@media (max-width: 390px) {
+  .catalog .section-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+  .room-browser .card {
+    gap: 5px;
+  }
+  .room-browser .card h3 {
+    font-size: 19px;
+  }
+  .offer {
+    gap: 10px;
+  }
+  .offer button {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 440px) {
+  .detail-copy .row .primary {
+    padding-inline: 14px;
+  }
+  .detail-copy .row {
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-browser * {
+    transition: none !important;
+  }
+}

@@ -81,9 +81,9 @@ Audio/video preparation loads [Mediabunny 1.66.3](https://www.npmjs.com/package/
 
 ## Art and licenses
 
-The [MIT license](LICENSE) covers the application and original Umbral Studio work. Artists retain rights to their uploads. Instrument Serif and Space Grotesk use the SIL Open Font License.
+The [MIT license](LICENSE) covers the application and original Umbral Studio work. Artists retain rights to their uploads. [Archivo](public/licenses/Archivo.txt), Instrument Serif and Space Grotesk use the SIL Open Font License. GSAP is distributed under its [Standard License](https://gsap.com/standard-license/).
 
 - **Cylinder Five** and **Cylinder Six** were written, produced and performed by Chris Zabriskie in 2014. Umbral transcodes the tracks to MP3. [Cylinders](https://chriszabriskie.com/cylinders/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - The **Earth As Art** exhibition presents three USGS EROS satellite images of Argentina and Chile. The source pages designate them as public domain. Umbral crops the poster borders and resizes the images. [Sources and credits](public/licenses/Earth-As-Art.txt)
-- The mechanical butterfly uses original Three.js geometry, procedural enamel and the Paraná Delta print. Drag to turn it, tap to switch exhibitions, or use the arrows and thumbnails. The animation pauses offscreen. With a local server running, `node art/render-atlas.mjs` renders the four static posters for browsers without WebGL or with data saving enabled.
+- The cover combines a hand-drawn wordmark, GSAP timelines, ScrollTrigger and four interactive Three.js sculptures. Drag to rotate, tap to advance or choose Metamorphosis for the enamel butterfly. With a local server running, `node art/render-atlas.mjs` renders the fallback artwork for browsers without WebGL and visitors using data saver.
 - `art/interiors.py` builds the four walkable interiors and bakes their light atlases with Blender Cycles. `art/render.py` and `art/patio.py` generate original exhibition imagery. `art/media.py` generates the cinema loop with FFmpeg. Third-party notices are in [public/licenses](public/licenses/).

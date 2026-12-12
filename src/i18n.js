@@ -1,5 +1,17 @@
 // Spanish source messages also identify errors returned by the gallery's existing APIs.
 const english = {
+  "Menú": "Menu",
+  "Galería digital": "Digital gallery",
+  "Metamorfosis": "Metamorphosis",
+  "Entrar en 3D": "Enter in 3D",
+  "¿Qué mostrarías acá?": "What would you show here?",
+  "Probar el taller": "Try the studio",
+  "Colgá una foto, sumá una pista o montá una escultura. Probá el taller sin crear una cuenta.": "Hang a photo, add a track or install a sculpture. Try the studio without an account.",
+  "Desde arriba, el Paraná parece un árbol. Seguí sus ramas hasta el Río de la Plata.": "From above, the Paraná looks like a tree. Trace its branches to the Río de la Plata.",
+  "Tomá asiento frente al tocadiscos. Chris Zabriskie lleva el pulso al piano.": "Take a seat by the turntable. Chris Zabriskie sets the pace at the piano.",
+  "Dale la vuelta al bronce. En cada pliegue aparece otra escultura.": "Walk around the bronze. Every fold reveals a different sculpture.",
+  "Se apagan las luces. Una cinta roja se pliega y vuelve a empezar.": "Lights down. A red ribbon folds in on itself and starts again.",
+
   "Visitante": "Visitor",
   "Ampliar obra": "Enlarge artwork",
   "en línea": "online",

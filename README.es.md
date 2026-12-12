@@ -30,11 +30,11 @@ El piloto admite 100 salas de artistas, incluidos borradores, y cuatro obras por
 
 ### Patio, chat y voz
 
-Las alas de la mariposa cambian con cada exposición. Arrastrá para girarla, tocá para pasar a la siguiente o elegí una miniatura. La portada también funciona sin WebGL.
+Cada exposición tiene una figura interactiva. Arrastrá para girarla, tocá para pasar a la siguiente o elegí **Metamorfosis** para ver la mariposa. La portada también funciona sin WebGL.
 
-La interfaz sigue el idioma principal del navegador. Podés cambiar entre español e inglés desde el menú. Al entrar con el mouse se activa la vista libre. **Esc** libera el cursor. Hacé clic en la sala para retomar o arrastrá para girar. Apuntá a una obra y hacé clic para abrirla. En el celular, caminá con el joystick y girá con el otro pulgar. La ficha del artista permite abrir sus obras y enlaces desde el recorrido.
+La interfaz sigue el idioma principal del navegador. Podés cambiar entre español e inglés con el botón **EN** o **ES** de la cabecera. Al entrar con el mouse se activa la vista libre. **Esc** libera el cursor. Hacé clic en la sala para retomar o arrastrá para girar. Apuntá a una obra y hacé clic para abrirla. En el celular, caminá con el joystick y girá con el otro pulgar. La ficha del artista permite abrir sus obras y enlaces desde el recorrido.
 
-Entrá al patio desde el menú en modo web o 3D. También podés activar **Caminar en compañía** en una exposición. Los visitantes que se suman comparten grupo, posiciones y chat. Con cuenta podés escribir y habilitar la voz. Al escuchar, el micrófono queda apagado hasta que mantenés presionado **Mantené para hablar**. Soltar el control, cambiar de ventana o llegar al límite de una intervención detiene la captura. El servidor reenvía el audio a oyentes del mismo grupo mediante canales privados. La aplicación no guarda grabaciones. Los últimos mensajes de los 15 minutos recientes se muestran en el grupo.
+Elegí **Patio** en la cabecera para visitarlo en la web o en 3D. También podés activar **Caminar en compañía** en una exposición. Los visitantes que se suman comparten grupo, posiciones y chat. Con cuenta podés escribir y habilitar la voz. Al escuchar, el micrófono queda apagado hasta que mantenés presionado **Mantené para hablar**. Soltar el control, cambiar de ventana o llegar al límite de una intervención detiene la captura. El servidor reenvía el audio a oyentes del mismo grupo mediante canales privados. La aplicación no guarda grabaciones. Los últimos mensajes de los 15 minutos recientes se muestran en el grupo.
 
 En el recorrido, **H** oculta los controles, **E** abre la obra cercana y **T** abre la charla del grupo. Las etiquetas de cada avatar muestran quién habla. Al cerrar el panel se corta la captura y podés seguir escuchando. La vista ampliada admite rueda, pellizco, arrastre, teclas **+** y **−**, y **0** para volver al encuadre inicial.
 

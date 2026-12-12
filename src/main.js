@@ -1,5 +1,7 @@
 import { t, language, localizeShell, switchLanguage } from "./i18n.js";
 import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/archivo/standard.css";
+import { direction, setupMenu } from "./direction.js";
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
@@ -7,6 +9,7 @@ import "./community.css";
 import "./studio.css";
 import "./exhibitions.css";
 import "./showcase.css";
+import "./collection.css";
 import { initPresence } from "./presence.js";
 import { art, exhibits, categories } from "./catalog.js";
 import { icon, categoryIcon } from "./icons.js";
@@ -47,6 +50,7 @@ switcher.setAttribute("aria-label", other === "es" ? "Español" : "English");
 switcher.title = other === "es" ? "Español" : "English";
 switcher.onclick = switchLanguage;
 mountIcons(document);
+setupMenu($(".topbar"));
 if ($("#gallery-home")) mountIcons($("#gallery-home").content);
 const backend = () => import("./backend.js");
 const homeHTML = $("#gallery-home")?.innerHTML || $("#main").innerHTML;
@@ -64,6 +68,8 @@ let slide = 0,
   user = null,
   current = null,
   atlas = null,
+  choreography = null,
+  butterfly = false,
   walk = null,
   lastURL = location.href;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -188,46 +194,39 @@ function bookmark(r) {
   return `<button data-save="${esc(r.id)}" aria-label="${active ? t("Quitar de guardadas") : t("Guardar sala")}" aria-pressed="${active}" class="round bookmark ${active ? "selected" : ""}">${icon("bookmark", 17)}</button>`;
 }
 function card(r) {
-  return `<article class="card"><a data-nav href="${href(r.id)}" class="card-cover" aria-label="${t("Abrir")} ${esc(r.title)}">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" decoding="async">` : fallback(r)}<span class="tag">${icon(categoryIcon[r.category], 14)}${esc(t(r.category))}</span></a>${bookmark(r)}<div class="card-caption"><div><h3><a data-nav href="${href(r.id)}">${esc(r.title)}</a></h3><p>${esc(r.artist)}</p></div><a aria-label="${t("Entrar a")} ${esc(r.title)}" class="card-arrow" data-nav href="${href(r.id, true)}">${icon("box", 18)}</a></div></article>`;
+  return `<article class="card"><a data-nav href="${href(r.id)}" class="card-cover" aria-label="${t("Abrir")} ${esc(r.title)}">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" decoding="async">` : fallback(r)}<span class="tag">${icon(categoryIcon[r.category], 14)}${esc(t(r.category))}</span></a>${bookmark(r)}<div class="card-caption"><div><h3><a data-nav href="${href(r.id)}">${esc(r.title)}</a></h3><p>${esc(r.artist)}<span>${esc(t(r.category))}</span></p></div><a aria-label="${t("Entrar a")} ${esc(r.title)}" class="card-arrow" data-nav href="${href(r.id, true)}">${icon("box", 18)}</a></div></article>`;
 }
 const featured = [exhibits[3], exhibits[1], exhibits[0], exhibits[2]];
+const notes = [
+  "Desde arriba, el Paraná parece un árbol. Seguí sus ramas hasta el Río de la Plata.",
+  "Tomá asiento frente al tocadiscos. Chris Zabriskie lleva el pulso al piano.",
+  "Dale la vuelta al bronce. En cada pliegue aparece otra escultura.",
+  "Se apagan las luces. Una cinta roja se pliega y vuelve a empezar.",
+];
 function setSlide(n) {
+  const previous = slide;
   slide = (n + featured.length) % featured.length;
   const r = featured[slide];
-  const img = $("#hero-image");
-  img.src = art("atlas-" + r.id + ".webp");
+  $("#hero-image").src = art(
+    (butterfly ? "atlas-" : "object-") + r.id + ".webp",
+  );
   $(".hero").dataset.slide = r.id;
   $("#hero-focus").onclick = () => openPiece(r.works[0]);
   $("#hero-focus").hidden = r.works[0].type !== "image";
   $("#hero-medium").textContent = t(r.category);
   atlas?.set(slide);
-  if (
-    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    $("#motion").getAttribute("aria-pressed") !== "true"
-  ) {
-    $("#hero-title").animate(
-      [
-        { opacity: 0.4, transform: "translateY(8px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 390, easing: "ease-out" },
-    );
-  }
-  const [first, ...rest] = r.title.split(" ");
-  $("#hero-title").innerHTML =
-    esc(first) + (rest.length ? " <em>" + esc(rest.join(" ")) + "</em>" : "");
-  $("#hero-desc").textContent = r.description;
+  $("#hero-title").textContent = r.title;
+  $("#hero-desc").textContent = t(notes[slide]);
   $("#hero-enter").href = href(r.id, true);
   $("#hero-detail").href = href(r.id);
   $("#hero-credit").textContent = r.artist;
-  $("#slide-no").textContent = "0" + (slide + 1) + " / 0" + featured.length;
-  $("#plate-name").textContent = r.works[0].title;
-  for (const button of document.querySelectorAll("[data-show]")) {
+  $("#slide-no").textContent = String(slide + 1).padStart(2, "0");
+  for (const button of document.querySelectorAll("[data-show]"))
     button.setAttribute(
       "aria-pressed",
       String(Number(button.dataset.show) === slide),
     );
-  }
+  if (previous !== slide) choreography?.step(Math.sign(n - previous));
 }
 
 function showFeatured() {
@@ -240,6 +239,7 @@ function showFeatured() {
     motion.innerHTML = icon(paused ? "play" : "pause", 16);
     motion.onclick = () => {
       atlas?.pause(!paused);
+      choreography?.pause(!paused);
       motionLabel(!paused);
     };
   }
@@ -247,7 +247,7 @@ function showFeatured() {
   $("#samples").innerHTML = featured
     .map(
       (r, i) =>
-        `<button type="button" data-show="${i}" aria-label="${esc(r.title)}" title="${esc(r.title)}"><img src="${r.thumb}" alt=""></button>`,
+        `<button type="button" data-show="${i}" aria-label="${esc(r.title)}" title="${esc(r.title)}"><span></span></button>`,
     )
     .join("");
   const step = (delta) => setSlide(slide + delta);
@@ -279,19 +279,36 @@ function showFeatured() {
   host.onlostpointercapture = () => {
     start = null;
   };
-  setSlide(slide);
-  if (navigator.connection?.saveData || !window.WebGL2RenderingContext) return;
-  import("./atlas.js")
-    .then(async ({ createAtlas }) => {
-      if (!host.isConnected) return;
-      const scene = await createAtlas(host);
-      if (!host.isConnected) return scene?.dispose();
+  const morph = $("#morph");
+  let generation = 0;
+  async function install() {
+    const id = ++generation;
+    atlas?.dispose();
+    atlas = null;
+    morph.setAttribute("aria-pressed", String(butterfly));
+    $(".hero").classList.toggle("butterfly", butterfly);
+    setSlide(slide);
+    if (navigator.connection?.saveData || !window.WebGL2RenderingContext)
+      return;
+    try {
+      const init = butterfly
+        ? (await import("./atlas.js")).createAtlas
+        : (await import("./edition.js")).createEdition;
+      if (!host.isConnected || id !== generation) return;
+      const scene = await init(host);
+      if (!host.isConnected || id !== generation) return scene?.dispose();
       atlas = scene;
-      atlas?.set(slide);
-    })
-    .catch((error) => {
+      atlas.set(slide);
+      if (motion.getAttribute("aria-pressed") === "true") atlas.pause(true);
+    } catch (error) {
       console.warn("Umbral is using static exhibition covers.", error);
-    });
+    }
+  }
+  morph.onclick = () => {
+    butterfly = !butterfly;
+    void install();
+  };
+  void install();
 }
 async function catalog(more = false) {
   const ticket = ++version;
@@ -309,6 +326,7 @@ async function catalog(more = false) {
     offset = 0;
     cursor = null;
     cards.innerHTML = exhibits.filter(filter).map(card).join("");
+    choreography?.catalog();
     $("#filters").innerHTML = ["", ...categories]
       .map(
         (c) =>
@@ -327,6 +345,7 @@ async function catalog(more = false) {
       : await rooms({ category, cursor });
     if (ticket !== version) return;
     cards.insertAdjacentHTML("beforeend", rows.slice(0, 12).map(card).join(""));
+    if (rows.length) choreography?.catalog();
     cursor = rows[11] || null;
     offset += 12;
     next.hidden = rows.length <= 12;
@@ -345,7 +364,7 @@ async function catalog(more = false) {
 function detail(r) {
   const works = r.works.filter((w) => w.ready !== false);
   $("#main").innerHTML =
-    `<a data-nav href="./" class="crumb">${icon("back", 16)} ${t("Explorar salas")}</a><section class="detail"><div class="detail-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="${esc(r.title)}">` : fallback(r)}</div><div class="detail-copy"><p class="kicker"><i></i> ${esc(t(r.category).toUpperCase())}</p><h1>${esc(r.title)}</h1><button type="button" class="by artist-jump">${icon("user", 15)} ${esc(r.artist)} ${icon("down", 13)}</button><p>${esc(r.description)}</p>${profileLinks(r)}<div class="row"><a data-nav href="${href(r.id, true)}" class="primary">${icon("box")} ${t("Recorrer en 3D")}</a>${r.demo || r.id === user?.id ? `<button type="button" class="secondary" ${r.demo ? "data-demo" : "data-exhibit"}>${icon("palette", 17)} ${t(r.demo ? "Probar el editor" : "Editar mi sala")}</button>` : ""}${bookmark(r)}<button class="round" data-share aria-label="${t("Copiar enlace a la sala")}">${icon("copy")}</button></div></div></section><section class="works"><h2>${t("Obras en sala")}</h2><div class="pieces">${works.map((w, i) => `<article><div class="piece">${w.type === "image" ? `<button class="image-open" aria-label="${t("Ampliar")} ${esc(w.title)}" data-piece="${i}">${media(w)}</button>` : w.external_url ? `<button class="file-tile" data-piece="${i}">${icon(w.type === "audio" ? "headphones" : "video", 32)} ${t(w.type === "audio" ? "Escuchar obra" : "Ver video")}</button>` : media(w)}</div><h3>${esc(w.title)}</h3>${workLine(w) ? `<small>${esc(workLine(w))}</small>` : ""}${w.caption ? `<p class="work-caption">${esc(w.caption)}</p>` : ""}</article>`).join("") || `<p>${t("El artista todavía está preparando sus obras.")}</p>`}</div></section>`;
+    `<a data-nav href="./#salas" class="crumb">${icon("back", 16)} ${t("Explorar salas")}</a><section class="detail"><div class="detail-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="${esc(r.title)}">` : fallback(r)}</div><div class="detail-copy"><p class="kicker"><i></i> ${esc(t(r.category).toUpperCase())}</p><h1>${esc(r.title)}</h1><button type="button" class="by artist-jump">${icon("user", 15)} ${esc(r.artist)} ${icon("down", 13)}</button><p>${esc(r.description)}</p>${profileLinks(r)}<div class="row"><a data-nav href="${href(r.id, true)}" class="primary">${icon("box")} ${t("Recorrer en 3D")}</a>${r.demo || r.id === user?.id ? `<button type="button" class="secondary" ${r.demo ? "data-demo" : "data-exhibit"}>${icon("palette", 17)} ${t(r.demo ? "Probar el editor" : "Editar mi sala")}</button>` : ""}${bookmark(r)}<button class="round" data-share aria-label="${t("Copiar enlace a la sala")}">${icon("copy")}</button></div></div></section><section class="works"><h2>${t("Obras en sala")}</h2><div class="pieces">${works.map((w, i) => `<article><div class="piece">${w.type === "image" ? `<button class="image-open" aria-label="${t("Ampliar")} ${esc(w.title)}" data-piece="${i}">${media(w)}</button>` : w.external_url ? `<button class="file-tile" data-piece="${i}">${icon(w.type === "audio" ? "headphones" : "video", 32)} ${t(w.type === "audio" ? "Escuchar obra" : "Ver video")}</button>` : media(w)}</div><h3>${esc(w.title)}</h3>${workLine(w) ? `<small>${esc(workLine(w))}</small>` : ""}${w.caption ? `<p class="work-caption">${esc(w.caption)}</p>` : ""}</article>`).join("") || `<p>${t("El artista todavía está preparando sus obras.")}</p>`}</div></section>`;
   $(".detail").insertAdjacentHTML("afterend", profile(r, false));
   $(".artist-jump").onclick = () => panel(t("Ficha del artista"), profile(r));
   const pieces = $(".pieces");
@@ -371,6 +390,8 @@ async function route(autoLook = false) {
   const prior = new URL(lastURL);
   lastURL = location.href;
   presenceChanged();
+  choreography?.dispose();
+  choreography = null;
   atlas?.dispose();
   atlas = null;
   walk?.();
@@ -381,6 +402,7 @@ async function route(autoLook = false) {
   const p = params(),
     id = p.get("sala"),
     savedView = p.get("vista") === "guardadas";
+  document.body.classList.toggle("index-view", !id && !p.has("guia"));
   $("#explore-link").classList.toggle("current", !savedView && id !== "patio");
   $("#patio-link").classList.toggle("current", id === "patio");
   $("#saved-link").classList.toggle("current", savedView);
@@ -401,10 +423,12 @@ async function route(autoLook = false) {
     if (prior.searchParams.get("vista") !== p.get("vista")) category = "";
     if (savedView) {
       $(".hero").remove();
+      $(".artist-invite").remove();
       $("#catalog-title").textContent = t("Salas guardadas");
     } else {
       showFeatured();
     }
+    choreography = direction($("#main"));
     $("#more").onclick = () => catalog(true);
     void catalog();
   } else {
@@ -459,7 +483,8 @@ async function route(autoLook = false) {
       }
     }
   }
-  window.scrollTo(0, 0);
+  if (location.hash === "#salas" && $("#salas")) $("#salas").scrollIntoView();
+  else window.scrollTo(0, 0);
 }
 function accountUI() {
   $("#signin").textContent = user ? t("Salir") : t("Ingresar");
@@ -552,6 +577,14 @@ document.addEventListener("click", async (e) => {
     !e.altKey
   ) {
     e.preventDefault();
+    if (n.id === "explore-link" && $(".hero")) {
+      $("#salas").scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+      return;
+    }
     navigate(n.href, e);
     return;
   }
