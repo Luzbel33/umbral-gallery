@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./browser.js";
 
 test("the prints use their full-resolution files on the wall and support close inspection", async ({
   page,

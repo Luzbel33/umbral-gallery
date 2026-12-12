@@ -42,6 +42,8 @@ import {
   MessageCircle,
   Send,
   Mic,
+  Play,
+  Pause,
   ZoomIn,
   ZoomOut,
 } from "lucide";
@@ -87,6 +89,8 @@ const icons = {
   chat: MessageCircle,
   send: Send,
   mic: Mic,
+  play: Play,
+  pause: Pause,
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
 };

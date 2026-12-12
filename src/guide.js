@@ -6,8 +6,8 @@ export function guide() {
     [
       pick("Entrar y guardar salas", "Visiting and saving rooms"),
       pick(
-        "Desde Explorar podés filtrar por disciplina, abrir una muestra en la web o recorrerla en 3D. En PC usá WASD para caminar y mové el mouse para mirar. En celular, movete con el joystick izquierdo y girá con el pulgar derecho. El marcador guarda hasta 100 salas. Como invitado se quedan en ese navegador; con cuenta se guardan en tu perfil.",
-        "Browse by discipline. Open an exhibition on the web or walk through it in 3D. On desktop use WASD to walk and the mouse to look. On mobile use the left stick to walk and the right thumb to look. Bookmark up to 100 rooms. Guest bookmarks stay in that browser. Signed-in bookmarks follow your account.",
+        "Desde Explorar podés filtrar por disciplina, abrir una muestra en la web o recorrerla en 3D. En PC caminá con WASD. Esc libera el cursor y un clic en la sala vuelve a ocultarlo. También podés arrastrar para mirar. En celular, movete con el joystick izquierdo y girá con el pulgar derecho. El marcador guarda hasta 100 salas. Como invitado se quedan en ese navegador; con cuenta se guardan en tu perfil.",
+        "Browse by discipline. Open an exhibition on the web or walk through it in 3D. On desktop, walk with WASD. Esc releases the cursor. Click the room to resume or drag to look around. On mobile use the left stick to walk and the right thumb to look. Bookmark up to 100 rooms. Guest bookmarks stay in that browser. Signed-in bookmarks follow your account.",
       ),
     ],
     [

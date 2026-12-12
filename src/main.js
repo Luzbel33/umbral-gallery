@@ -6,8 +6,9 @@ import "./style.css";
 import "./community.css";
 import "./studio.css";
 import "./exhibitions.css";
+import "./showcase.css";
 import { initPresence } from "./presence.js";
-import { exhibits, categories } from "./catalog.js";
+import { art, exhibits, categories } from "./catalog.js";
 import { icon, categoryIcon } from "./icons.js";
 import { rooms, publicRoom } from "./public-gallery.js";
 import { projectUrl } from "./config.js";
@@ -62,6 +63,7 @@ let slide = 0,
   version = 0,
   user = null,
   current = null,
+  atlas = null,
   walk = null,
   lastURL = location.href;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -78,9 +80,9 @@ const href = (id, walking = false) =>
       "?sala=" +
       encodeURIComponent(id) +
       (walking ? "&modo=3d" : "");
-function navigate(url) {
+function navigate(url, event) {
   history.pushState({}, "", url);
-  return route();
+  return route(event?.pointerType === "mouse");
 }
 let favoriteOwner = null,
   favoriteRequest = Promise.resolve(true);
@@ -193,23 +195,24 @@ function setSlide(n) {
   slide = (n + featured.length) % featured.length;
   const r = featured[slide];
   const img = $("#hero-image");
-  img.src = r.id === "estratos" ? "art/spotlight.webp" : r.hero;
+  img.src = art("atlas-" + r.id + ".webp");
   $(".hero").dataset.slide = r.id;
   $("#hero-focus").onclick = () => openPiece(r.works[0]);
   $("#hero-focus").hidden = r.works[0].type !== "image";
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    img.animate(
+  $("#hero-medium").textContent = t(r.category);
+  atlas?.set(slide);
+  if (
+    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    $("#motion").getAttribute("aria-pressed") !== "true"
+  ) {
+    $("#hero-title").animate(
       [
-        { opacity: 0.35, transform: "scale(1.025)" },
+        { opacity: 0.4, transform: "translateY(8px)" },
         { opacity: 1, transform: "none" },
       ],
-      { duration: 480, easing: "ease-out" },
+      { duration: 390, easing: "ease-out" },
     );
   }
-  img.alt =
-    r.id === "estratos"
-      ? r.works[0].title + " · USGS EROS"
-      : `${t("Vista de la exposición")} ` + r.title;
   const [first, ...rest] = r.title.split(" ");
   $("#hero-title").innerHTML =
     esc(first) + (rest.length ? " <em>" + esc(rest.join(" ")) + "</em>" : "");
@@ -217,8 +220,78 @@ function setSlide(n) {
   $("#hero-enter").href = href(r.id, true);
   $("#hero-detail").href = href(r.id);
   $("#hero-credit").textContent = r.artist;
-  $("#slide-no").innerHTML =
-    `0${slide + 1}<i style="--page:${slide + 1}"></i><em>04</em>`;
+  $("#slide-no").textContent = "0" + (slide + 1) + " / 0" + featured.length;
+  $("#plate-name").textContent = r.works[0].title;
+  for (const button of document.querySelectorAll("[data-show]")) {
+    button.setAttribute(
+      "aria-pressed",
+      String(Number(button.dataset.show) === slide),
+    );
+  }
+}
+
+function showFeatured() {
+  const host = $("#atlas");
+  const motion = $("#motion");
+  function motionLabel(paused) {
+    motion.title = t(paused ? "Reanudar animación" : "Pausar animación");
+    motion.setAttribute("aria-label", motion.title);
+    motion.setAttribute("aria-pressed", String(paused));
+    motion.innerHTML = icon(paused ? "play" : "pause", 16);
+    motion.onclick = () => {
+      atlas?.pause(!paused);
+      motionLabel(!paused);
+    };
+  }
+  motionLabel(false);
+  $("#samples").innerHTML = featured
+    .map(
+      (r, i) =>
+        `<button type="button" data-show="${i}" aria-label="${esc(r.title)}" title="${esc(r.title)}"><img src="${r.thumb}" alt=""></button>`,
+    )
+    .join("");
+  const step = (delta) => setSlide(slide + delta);
+  $(".hero").onkeydown = (event) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      step(event.key === "ArrowRight" ? 1 : -1);
+    }
+  };
+  // Both the poster and the WebGL view support the same tap and swipe gestures.
+  let start;
+  host.onpointerdown = (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    host.setPointerCapture(event.pointerId);
+  };
+  host.onpointerup = (event) => {
+    if (event.pointerId !== start?.id) return;
+    const dx = event.clientX - start.x,
+      dy = event.clientY - start.y;
+    start = null;
+    if (
+      event.pointerType === "touch" &&
+      Math.abs(dx) > Math.max(52, Math.abs(dy) * 1.6)
+    )
+      step(-Math.sign(dx));
+    else if (Math.hypot(dx, dy) < 7) step(1);
+  };
+  host.onlostpointercapture = () => {
+    start = null;
+  };
+  setSlide(slide);
+  if (navigator.connection?.saveData || !window.WebGL2RenderingContext) return;
+  import("./atlas.js")
+    .then(async ({ createAtlas }) => {
+      if (!host.isConnected) return;
+      const scene = await createAtlas(host);
+      if (!host.isConnected) return scene?.dispose();
+      atlas = scene;
+      atlas?.set(slide);
+    })
+    .catch((error) => {
+      console.warn("Umbral is using static exhibition covers.", error);
+    });
 }
 async function catalog(more = false) {
   const ticket = ++version;
@@ -293,11 +366,13 @@ async function resolveRoom(id) {
   }
   return publicRoom(id);
 }
-async function route() {
+async function route(autoLook = false) {
   const ticket = ++version;
   const prior = new URL(lastURL);
   lastURL = location.href;
   presenceChanged();
+  atlas?.dispose();
+  atlas = null;
   walk?.();
   walk = null;
   current = null;
@@ -328,22 +403,7 @@ async function route() {
       $(".hero").remove();
       $("#catalog-title").textContent = t("Salas guardadas");
     } else {
-      setSlide(slide);
-      const hero = $(".hero");
-      let touch;
-      hero.ontouchstart = (e) => {
-        touch = e.touches.length === 1 && e.touches[0];
-      };
-      hero.ontouchend = (e) => {
-        if (!touch || e.touches.length) return;
-        const finger = e.changedTouches[0],
-          dx = finger.clientX - touch.clientX;
-        if (
-          Math.abs(dx) >
-          Math.max(55, 2 * Math.abs(finger.clientY - touch.clientY))
-        )
-          setSlide(slide - Math.sign(dx));
-      };
+      showFeatured();
     }
     $("#more").onclick = () => catalog(true);
     void catalog();
@@ -371,6 +431,7 @@ async function route() {
         const { enterWalk } = await import("./walk.js");
         if (ticket !== version) return;
         walk = enterWalk(r, {
+          autoLook: autoLook === true,
           exit: () => navigate(href(id)),
           openPiece,
           canEdit: r.demo || r.id === user?.id,
@@ -384,7 +445,7 @@ async function route() {
         });
       } else if (id === "patio")
         walk = await showPatio(
-          () => navigate(href("patio", true)),
+          (e) => navigate(href("patio", true), e),
           () => auth("login"),
           () => user,
           () => ticket === version,
@@ -491,7 +552,7 @@ document.addEventListener("click", async (e) => {
     !e.altKey
   ) {
     e.preventDefault();
-    navigate(n.href);
+    navigate(n.href, e);
     return;
   }
   if (n.hasAttribute("data-demo")) {
@@ -508,6 +569,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (n.hasAttribute("data-close")) dialog.close();
+  else if (n.hasAttribute("data-show")) setSlide(Number(n.dataset.show));
   else if (n.hasAttribute("data-slide"))
     setSlide(slide + Number(n.dataset.slide));
   else if (n.hasAttribute("data-save")) storeSaved(n.dataset.save);

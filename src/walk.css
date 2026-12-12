@@ -22,7 +22,9 @@
   touch-action: none;
 }
 #viewport {
-  cursor: default;
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
   outline: none;
 }
 
@@ -43,17 +45,68 @@
   font-size: 11px;
   margin-top: 3px;
 }
-#walk.locked:after {
-  content: "";
+#walk.locked #viewport {
+  cursor: none;
+}
+#walk.turning #viewport {
+  cursor: grabbing;
+}
+.aim,
+.touch-hint {
+  display: none;
+  pointer-events: none;
+}
+#walk.locked:not(.minimal) .aim {
+  display: grid;
+  place-items: center;
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 4px;
-  height: 4px;
-  background: white;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 6px;
+  background: #fffc;
+  border: 1px solid #0005;
   border-radius: 50%;
-  box-shadow: 0 0 3px #111;
+  box-shadow: 0 1px 5px #0007;
+}
+.aim.active::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 1px solid white;
+  box-shadow: 0 0 3px #0007;
+  border-radius: 50%;
+}
+.aim span:not(:empty) {
   pointer-events: none;
+  position: absolute;
+  top: 24px;
+  background: #0a0a0bd9;
+  color: white;
+  border-radius: 22px;
+  font-size: 12px;
+  white-space: nowrap;
+  max-width: min(60vw, 380px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 6px 12px;
+}
+#walk.locked
+  :is(.walk-top, #edit-installation, #immersive, .film-control, #inspect) {
+  visibility: hidden;
+}
+#walk.locked .walk-bottom {
+  right: 0;
+  left: 0;
+  justify-content: center;
+}
+#walk.locked .walk-hint {
+  display: inline-flex;
+}
+#walk.arranging #viewport {
+  cursor: default;
 }
 .scene-loading {
   position: absolute;
@@ -291,6 +344,35 @@
     display: none;
   }
 }
+@media (pointer: coarse) {
+  #walk:not(.minimal, .arranging) .touch-hint {
+    position: absolute;
+    bottom: max(41px, env(safe-area-inset-bottom));
+    left: 50%;
+    font-size: 12px;
+    color: white;
+    padding: 8px 12px;
+    gap: 6px;
+    display: flex;
+    align-items: center;
+    background: #141414ab;
+    border-radius: 20px;
+    transform: translateX(-32%);
+    animation: dismiss-hint 5s both;
+    white-space: nowrap;
+    z-index: 1;
+  }
+  @keyframes dismiss-hint {
+    0%,
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}
 @media (pointer: coarse), (max-width: 750px) {
   .joystick {
     position: absolute;
@@ -349,8 +431,8 @@
   .walk-top {
     flex-wrap: wrap;
     gap: 5px;
-    left: 12px;
-    right: 12px;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
     top: max(12px, env(safe-area-inset-top));
   }
   .walk-title {
@@ -423,5 +505,23 @@
   .chat-drawer {
     top: 60px;
     max-height: calc(100% - 64px);
+  }
+}
+
+@media (pointer: fine) {
+  .joystick {
+    display: none;
+  }
+  #walk:not(.locked) #free-look {
+    display: inline-flex;
+  }
+  #walk:not(.locked, .arranging) #viewport:active {
+    cursor: grabbing;
+  }
+}
+@media (max-width: 345px) {
+  #walk:not(.minimal, .arranging) .touch-hint {
+    bottom: 150px;
+    transform: translateX(-50%);
   }
 }

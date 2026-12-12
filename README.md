@@ -8,7 +8,7 @@ An open virtual museum for art, music and creative code. Visit an exhibition as 
 
 Browse the catalogue by discipline or follow a direct room link as a guest. The website follows the browser's primary language, Spanish for Spanish variants and English otherwise. The language switch remembers your choice. Each room has a web exhibition, an artist profile and a walkable counterpart.
 
-Move the mouse to look and use WASD to walk. **Enable free look** captures the pointer for unlimited turns. Escape releases it. On a touchscreen, walk with the analog stick and look with your other thumb. Use **Rooms** to change exhibitions from anywhere. Open **Artist & links** to find works and links. The cinema projects its film on request. The listening studio and atrium have separate recordings and playback controls.
+Entering with a mouse starts free look. Use WASD to walk, aim at a work and click to open it. **Esc** releases the cursor. Click the room to resume, or drag to turn without capturing the pointer. On a touchscreen, walk with the analog stick and look with your other thumb. Use **Rooms** to change exhibitions from anywhere. Open **Artist & links** to find works and links. The cinema projects its film on request. The listening studio and atrium have separate recordings and playback controls.
 
 ## Exhibit
 
@@ -73,7 +73,7 @@ The account function creates username/password identities and verifies recovery 
 
 ## Verification
 
-Run `npx playwright test` against a running instance using `GALLERY_TEST_URL` and optionally `CHROME_PATH`. The suite covers language detection, touch navigation, mouse look, discovery, bookmarks and playback. Install Playwright Chromium with `npx playwright install chromium` when using its bundled browser.
+Run `npx playwright test` against a running instance using `GALLERY_TEST_URL` and optionally `CHROME_PATH`. The suite simulates Pointer Lock before navigation so that no test confines the desktop cursor. It covers language detection, touch navigation, mouse look, discovery, bookmarks and playback. Install Playwright Chromium with `npx playwright install chromium` when using its bundled browser.
 
 For isolated integration tests, start local Supabase via Docker, set `GALLERY_ORIGIN=http://localhost:5184` in a local environment file, then start `supabase functions serve --env-file PATH_TO_FILE`. Run `node scripts/test-community.mjs` for account, publishing, upload, viewer, chat and microphone coverage. Run `node scripts/load-gallery.mjs` separately for the loopback load test. Run `node scripts/test-pilot.mjs` for artist seat, protected storage, concurrency and linked-work accounting. These tests use local temporary fixtures.
 
@@ -85,5 +85,5 @@ The [MIT license](LICENSE) covers the application and original Umbral Studio wor
 
 - **Cylinder Five** and **Cylinder Six** were written, produced and performed by Chris Zabriskie in 2014. Umbral transcodes the tracks to MP3. [Cylinders](https://chriszabriskie.com/cylinders/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - The **Earth As Art** exhibition presents three USGS EROS satellite images of Argentina and Chile. The source pages designate them as public domain. Umbral crops the poster borders and resizes the images. [Sources and credits](public/licenses/Earth-As-Art.txt)
-- `art/spotlight.py` renders the Estratos home page banner with Blender Cycles.
+- The mechanical butterfly uses original Three.js geometry, procedural enamel and the Paraná Delta print. Drag to turn it, tap to switch exhibitions, or use the arrows and thumbnails. The animation pauses offscreen. With a local server running, `node art/render-atlas.mjs` renders the four static posters for browsers without WebGL or with data saving enabled.
 - `art/interiors.py` builds the four walkable interiors and bakes their light atlases with Blender Cycles. `art/render.py` and `art/patio.py` generate original exhibition imagery. `art/media.py` generates the cinema loop with FFmpeg. Third-party notices are in [public/licenses](public/licenses/).

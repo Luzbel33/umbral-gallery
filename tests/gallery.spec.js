@@ -1,6 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, isolatePointer } from "./browser.js";
 
-test("visual mounting shares positions, sculpture angles and finishes with the web editor", async ({ page }, info) => {
+test("visual mounting shares positions, sculpture angles and finishes with the web editor", async ({
+  page,
+}, info) => {
   await page.goto("./?sala=taller&modo=3d&lang=es");
   await page.locator("#edit-installation").click();
   await expect(page.locator(".visual-tools")).toBeVisible();
@@ -13,7 +15,7 @@ test("visual mounting shares positions, sculpture angles and finishes with the w
   await page.locator("[data-place='7']").click();
   await expect(page.locator("[data-place='7']")).toHaveClass(/current-mount/);
   const zoom = page.locator(".mount-zoom");
-  if (await zoom.getAttribute("aria-pressed") === "false") await zoom.click();
+  if ((await zoom.getAttribute("aria-pressed")) === "false") await zoom.click();
   await page.screenshot({ path: `.qa/visual-mount-${info.project.name}.png` });
   await page.locator("[data-mode='room']").click();
   await page.locator("[data-finish='Madera']").click();
@@ -28,13 +30,20 @@ test("visual mounting shares positions, sculpture angles and finishes with the w
   await expect(page.locator("[name=finish]")).toHaveValue("Madera");
   await expect(page.locator("[name=wall_color]")).toHaveValue("#77845a");
   await page.locator("[data-studio-tab='works']").click();
-  await expect(page.locator("[data-edit='study']")).toContainText("Fondo derecho");
-  await expect(page.locator("[data-edit='fold']")).toContainText("Entrada central");
+  await expect(page.locator("[data-edit='study']")).toContainText(
+    "Fondo derecho",
+  );
+  await expect(page.locator("[data-edit='fold']")).toContainText(
+    "Entrada central",
+  );
   await page.locator("[data-edit='fold']").click();
   await expect(page.locator("[name=orientation]")).toHaveValue("37");
 });
 
-test("removing the last image and recording leaves a sculpture-only room", async ({ page }) => {
+test("removing the last image and recording leaves a sculpture-only room", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("./?sala=taller&lang=es");
   await page.locator("[data-demo]").click();
   await page.locator('[data-studio-tab="works"]').click();
@@ -48,12 +57,37 @@ test("removing the last image and recording leaves a sculpture-only room", async
   await expect(page.locator(".pieces article")).toHaveCount(1);
   await expect(page.locator(".pieces")).toContainText("Abanico de cobre");
   await expect(page.locator(".detail-cover .room-art")).toBeVisible();
-  await expect(page.locator(".detail-cover img, .room-art > *, .pieces img, .pieces audio, .pieces video")).toHaveCount(0);
-  await page.getByRole("link", { name: "Recorrer en 3D" }).click();
+  await expect(
+    page.locator(
+      ".detail-cover img, .room-art > *, .pieces img, .pieces audio, .pieces video",
+    ),
+  ).toHaveCount(0);
+  const enter = page.getByRole("link", { name: "Recorrer en 3D" });
+  if (isMobile) await enter.tap();
+  else {
+    await enter.click();
+    await expect(page.locator("#walk")).toHaveClass(/locked/);
+    await page.keyboard.press("Escape");
+  }
   await page.locator("#artist-card").click();
   await expect(page.locator(".artist-index [data-piece]")).toHaveCount(1);
   await expect(page.locator(".artist-index")).toContainText("Abanico de cobre");
 });
+
+async function trackPoses(page, poses) {
+  await page.route("**/rest/v1/rpc/*", (route) => {
+    const method = route.request().url().split("/").pop();
+    if (method === "join_gallery_visit")
+      return route.fulfill({
+        json: { ticket: "test", instance: 1, peer: "abc" },
+      });
+    if (method === "gallery_updates") {
+      poses.push(route.request().postDataJSON());
+      return route.fulfill({ json: { p: [], r: "abc", m: [] } });
+    }
+    return route.fulfill({ json: null });
+  });
+}
 
 test("walk and turn with two thumbs, then release the analog stick", async ({
   page,
@@ -61,10 +95,7 @@ test("walk and turn with two thumbs, then release the analog stick", async ({
 }) => {
   test.skip(!isMobile, "This gesture requires a touch viewport.");
   const positions = [];
-  page.on("request", (r) => {
-    if (r.url().endsWith("/rpc/gallery_updates"))
-      positions.push(r.postDataJSON());
-  });
+  await trackPoses(page, positions);
   await page.goto("./?sala=patio&modo=3d");
   const stick = page.getByRole("group", { name: "Joystick de movimiento" });
   await expect(stick).toBeVisible();
@@ -162,26 +193,35 @@ test("walk, use controls and return to the web exhibition", async ({
   ).toBeVisible();
 });
 
-test("desktop mouse turns the camera without a mouse button", async ({
+test("the mouse only looks freely while captured, and chat releases it", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile);
   const poses = [];
-  page.on("request", (r) => {
-    if (r.url().endsWith("/rpc/gallery_updates")) poses.push(r.postDataJSON());
-  });
+  await trackPoses(page, poses);
   await page.goto("./?sala=frecuencia&modo=3d");
   await page.locator("#visits").click();
   await expect.poll(() => poses.length).toBeGreaterThan(0);
   const yaw = poses.at(-1).angle;
   await page.mouse.move(440, 360);
   await page.mouse.move(740, 345, { steps: 12 });
+  const sample = poses.length;
+  await expect.poll(() => poses.length).toBeGreaterThan(sample);
+  expect(poses.at(-1).angle).toBe(yaw);
+  await page.locator("#viewport").click({ position: { x: 410, y: 410 } });
+  await expect(page.locator("#walk")).toHaveClass(/locked/);
+  await expect(page.locator("#viewport")).toHaveCSS("cursor", "none");
+  await page.mouse.move(738, 396, { steps: 8 });
   await expect
     .poll(() => poses.some((p) => Math.abs(p.angle - yaw) > 0.25), {
       timeout: 10000,
     })
     .toBe(true);
+  await page.keyboard.press("t");
+  await expect(page.locator("#walk")).not.toHaveClass(/locked/);
+  await expect(page.locator(".chat-drawer")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.locator("#leave").click();
 });
 test("the browser language is detected and the visitor's choice survives navigation", async ({
@@ -195,6 +235,7 @@ test("the browser language is detected and the visitor's choice survives navigat
   ]) {
     const context = await browser.newContext({ locale });
     try {
+      await isolatePointer(context);
       const page = await context.newPage();
       await page.goto(baseURL);
       await expect(page.locator("html")).toHaveAttribute("lang", expected);
@@ -229,4 +270,63 @@ test("the cinema projects on demand and the atrium track starts on request", asy
   await expect(page.locator("#sound")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#artist-card").click();
   await expect(page.locator("#panel")).toContainText("Cylinder Six");
+});
+
+test("entering with a mouse, inspecting a work and returning to the controls", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("./?lang=es");
+  if (isMobile) await page.locator("#hero-enter").tap();
+  else await page.locator("#hero-enter").click();
+  await expect(page.locator("#viewport canvas")).toBeVisible();
+  await expect(page.locator(".scene-loading")).toHaveCount(0);
+  if (isMobile) {
+    await expect(page.locator(".joystick")).toBeVisible();
+    await expect(page.locator("#free-look")).toBeHidden();
+    await expect(page.locator("#walk")).not.toHaveClass(/locked/);
+    await page.locator("#viewport").tap();
+  } else {
+    await expect(page.locator("#walk")).toHaveClass(/locked/);
+    await expect(page.locator(".aim span")).toHaveText("Sabotage");
+    // A locator click would also turn the camera en route to the element.
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+  await expect(page.locator(".zoom-stage")).toBeVisible();
+  await expect(page.locator("#walk")).not.toHaveClass(/locked/);
+  await page.keyboard.press("Escape");
+  if (!isMobile) {
+    await page.locator("#free-look").click();
+    await expect(page.locator("#walk")).toHaveClass(/locked/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#walk")).not.toHaveClass(/locked/);
+    await expect(page.locator("#leave")).toBeVisible();
+  }
+});
+test("a denied pointer lock leaves drag and point controls available", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile);
+  await page.addInitScript(() => {
+    window.addEventListener("DOMContentLoaded", () => {
+      Element.prototype.requestPointerLock = () =>
+        Promise.reject(new DOMException("Denied"));
+    });
+  });
+  await page.goto("./?sala=estratos&modo=3d&lang=es");
+  await page.locator("#free-look").click();
+  await expect(page.locator(".look-hint")).toHaveText("Arrastrá para mirar");
+  await expect(page.locator("#walk")).not.toHaveClass(/locked/);
+  await page.locator("#viewport").click();
+  await expect(page.locator(".zoom-stage")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.mouse.move(720, 475);
+  await page.mouse.down();
+  await page.mouse.move(980, 480, { steps: 6 });
+  await expect(page.locator("#walk")).toHaveClass(/turning/);
+  await page.mouse.up();
+  await expect(page.locator("#walk")).not.toHaveClass(/turning/);
+  await expect(page.locator("#panel")).toBeHidden();
 });

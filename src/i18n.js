@@ -214,7 +214,6 @@ const english = {
   "Delta del Paraná": "Paraná River Delta",
   "Vista abreviada": "Truncated preview",
   "Pausar proyección": "Pause screening",
-  "Mové el mouse para mirar": "Move the mouse to look",
   "Biografía del artista": "Artist biography",
   "Arquitectura virtual, imágenes y exposiciones creadas para la colección inaugural de Umbral.":
     "Virtual architecture, images and exhibitions made for Umbral’s inaugural collection.",
@@ -453,7 +452,6 @@ const english = {
   "Activar música": "Play music",
   "Controles de movimiento": "Movement controls",
   "WASD o flechas": "WASD or arrow keys",
-  "Mové el mouse para mirar": "Move the mouse to look",
   "Ver obra": "View work",
   "Joystick de movimiento": "Movement joystick",
   "Cambiar de sala": "Switch rooms",
@@ -484,9 +482,17 @@ const english = {
   "Obras y contacto": "Work and contact",
   "Escuchar la instalación": "Play the installation",
   "Ver la proyección": "Watch the screening",
-  "Mirar sin bordes": "Enable free look",
-  "En PC, mové el mouse para mirar y usá WASD para caminar. Podés activar la vista libre para girar sin llegar al borde de la pantalla. Escape libera el cursor. En el celular, usá el joystick izquierdo y mirá arrastrando con el otro pulgar. Tocá una obra para abrirla.":
-    "On desktop, move the mouse to look and use WASD to walk. Enable free look to turn beyond the edge of the screen. Escape releases the cursor. On mobile, use the left joystick and drag with your other thumb to look. Select a work to open it.",
+  "Pausar animación": "Pause animation",
+  "Reanudar animación": "Resume animation",
+  "Esc para usar el cursor": "Esc to use the cursor",
+  "Clic para mirar": "Click to look around",
+  "Arrastrá para mirar": "Drag to look around",
+  "Deslizá para mirar": "Swipe to look around",
+  "Activar vista libre": "Enable free look",
+  "Reintentar vista libre": "Retry free look",
+  "Vista libre no disponible. Arrastrá para mirar y hacé clic en una obra para abrirla.": "Free look unavailable. Drag to look around and click an artwork to open it.",
+  "En PC, hacé clic en la sala para mirar sin bordes. Esc libera el cursor. Con el cursor libre, arrastrá para girar. Caminá con WASD o las flechas. Apuntá al centro de una obra y hacé clic para abrirla. En el celular, usá el joystick izquierdo para caminar, arrastrá con el otro pulgar para mirar y tocá una obra para abrirla.":
+    "On desktop, click the room to turn freely. Esc releases the cursor. Drag to turn while the cursor is visible. Walk with WASD or the arrows. Aim at an artwork and click to open it. On mobile, walk with the left joystick, drag with your other thumb to look and tap to open art.",
   "La imagen preparada debe pesar como máximo 2 MB.": "The prepared image must be 2 MB or smaller.",
   "El máximo para código y texto es de 524 kB.":
     "Code and text files can be up to 524 kB.",

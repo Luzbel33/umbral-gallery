@@ -1,5 +1,6 @@
 import { t } from "./i18n.js";
 import { detachedMedia } from "./media-focus.js";
+import { bindLook } from "./look.js";
 import { bindJoystick } from "./joystick.js";
 import * as T from "three";
 import { lightDust } from "./atmosphere.js";
@@ -12,7 +13,7 @@ import { $, esc, dialog, panel, toast, failure } from "./ui.js";
 import "./walk.css";
 export function enterWalk(
   room,
-  { exit, openPiece, login, canEdit, openFiles },
+  { exit, openPiece, login, canEdit, openFiles, autoLook },
 ) {
   const main = $("#main");
   const economical =
@@ -27,7 +28,9 @@ export function enterWalk(
   main.innerHTML = `<section id="walk" aria-label="${t("Recorrido 3D de")} ${esc(room.title)}"><div id="viewport" tabindex="0" aria-label="${t("WASD o flechas")}"></div>
     <div class="walk-top"><button id="leave" class="hud-btn">${icon("back")} <span>${t("Modo web")}</span></button><div class="walk-title"><strong>${esc(room.title)}</strong><small>${esc(room.artist)}</small></div><button class="hud-btn" id="artist-card">${icon(room.id === "patio" ? "headphones" : "user")} <span>${t(room.id === "patio" ? "Música y créditos" : "Artista y redes")}</span></button><button class="hud-btn" id="visits" aria-pressed="false">${icon("users")} <span>${t("Caminar en compañía")}</span></button>
     ${room.music ? `<button class="hud-btn" id="sound" aria-label="${t("Activar música")}" aria-pressed="false">${icon("mute")} <span>${t("Música")}</span></button>` : ""}<button class="hud-btn" id="help" aria-label="${t("Controles de movimiento")}">${icon("help")}</button></div>
-    <div class="walk-bottom">${canEdit ? `<button class="hud-btn" id="edit-installation">${icon("palette", 16)} ${t("Editar en 3D")}</button>` : ""}<div class="walk-hint">${icon("move", 15)} ${t("WASD o flechas")} <b>·</b> ${t("Mové el mouse para mirar")}</div><button id="free-look" class="hud-btn">${icon("scan")} <span>${t("Mirar sin bordes")}</span></button><button id="inspect" class="primary" hidden>${icon("eye")} ${t("Ver obra")}</button></div>
+    <div class="walk-bottom">${canEdit ? `<button class="hud-btn" id="edit-installation">${icon("palette", 16)} ${t("Editar en 3D")}</button>` : ""}<div class="walk-hint">${icon("move", 15)} ${t("WASD o flechas")} <b>·</b> <span class="look-hint"></span></div><button id="free-look" class="hud-btn">${icon("scan")} <span>${t("Activar vista libre")}</span></button><button id="inspect" class="primary" hidden>${icon("eye")} ${t("Ver obra")}</button></div>
+    <div class="touch-hint">${icon("move", 16)} ${t("Deslizá para mirar")}</div>
+    <div class="aim" aria-hidden="true"><span></span></div>
     <div class="joystick" role="group" aria-label="${t("Joystick de movimiento")}"><span></span></div>
     </section>`;
   const state = new AbortController(),
@@ -180,10 +183,8 @@ export function enterWalk(
     joystick.reset();
   });
   function toggleChat(open) {
-    if (document.pointerLockElement === view) document.exitPointerLock();
-    keys.clear();
-    hover = drag = null;
-    joystick.reset();
+    look.release();
+
     drawer.hidden = !open;
     host.classList.toggle("collapsed", !open);
     chat.setAttribute("aria-expanded", String(open));
@@ -255,100 +256,79 @@ export function enterWalk(
       ([xmin, xmax, zmin, zmax]) =>
         x > xmin && x < xmax && z > zmin && z < zmax,
     );
-  let drag = null,
-    last = 0,
+  let last = 0,
     frame = 0;
-  function inspect(mode, event) {
-    if (mode === "nearest") {
-      if (atDoor) void changeRoom();
-      else if (near) present(near.work);
-      return;
+  const joystick = bindJoystick($(".joystick"), listen);
+  const aim = $(".aim"),
+    label = $("span", aim);
+  let aimed = null;
+  function targetAt(x, y) {
+    point.set(x, y);
+    const eye = editor?.camera || camera;
+    eye.updateMatrixWorld();
+    ray.setFromCamera(point, eye);
+    const frames = world.targets
+      .filter((t) => t.group.visible)
+      .map((t) => t.frame);
+    for (const frame of frames) frame.updateWorldMatrix(true, false);
+    const hit = ray.intersectObjects(frames)[0];
+    let object = hit?.object;
+    while (object) {
+      const target = world.targets.find((t) => t.frame === object);
+      if (target) return target;
+      object = object.parent;
     }
-    const rect = view.getBoundingClientRect();
-    point.set(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      (-(event.clientY - rect.top) / rect.height) * 2 + 1,
-    );
-    if (document.pointerLockElement === view) point.set(0, 0);
-    ray.setFromCamera(point, editor?.camera || camera);
-    const hit = ray.intersectObjects(
-      world.targets.filter((t) => t.group.visible).map((t) => t.frame),
-    )[0];
-    const target = world.targets.find((t) => t.frame === hit?.object);
-    if (target?.group.visible) {
+    return null;
+  }
+  function inspect() {
+    const focused = look.locked() && targetAt(0, 0);
+    if (atDoor) void changeRoom();
+    else if (focused || near) present((focused || near).work);
+  }
+  const look = bindLook({
+    view,
+    listen,
+    editing: () => !!editor,
+    stop: () => {
+      keys.clear();
+      joystick.reset();
+      invalidate();
+    },
+    closeChat: () => {
+      if (!drawer.hidden) toggleChat(false);
+    },
+    pick(e) {
+      if (look.locked()) {
+        if (atDoor) void changeRoom();
+        else {
+          const target = targetAt(0, 0);
+          if (target) present(target.work);
+        }
+        return;
+      }
+      const rect = view.getBoundingClientRect();
+      const target = targetAt(
+        (2 * (e.clientX - rect.left)) / rect.width - 1,
+        1 - (2 * (e.clientY - rect.top)) / rect.height,
+      );
+      if (!target) return;
       if (editor) editor.select(target.work);
       else present(target.work);
-    }
-  }
-  listen(view, "pointerdown", (e) => {
-    if (e.button !== 0 || drag || e.target.closest("button")) return;
-    if (e.pointerType !== "mouse") view.setPointerCapture(e.pointerId);
-    view.focus();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dist: 0 };
+    },
+    turn(dx, dy, touch) {
+      const gain = touch
+        ? 2.55 /
+          Math.max(315, Math.min(view.clientWidth, view.clientHeight, 600))
+        : 0.0026;
+      camera.rotation.y -= dx * gain;
+      camera.rotation.x = T.MathUtils.clamp(
+        camera.rotation.x - dy * gain * 0.8,
+        -1.2,
+        1.2,
+      );
+    },
   });
-  function look(dx, dy) {
-    camera.rotation.y -= dx * 0.0035;
-    camera.rotation.x = T.MathUtils.clamp(
-      camera.rotation.x - dy * 0.003,
-      -1.2,
-      1.2,
-    );
-  }
-  let hover = null;
-  listen(view, "pointerenter", () => {
-    hover = null;
-  });
-  listen(view, "pointerleave", () => {
-    hover = null;
-    if (drag?.mouse) drag = null;
-  });
-  listen(view, "pointermove", (e) => {
-    if (
-      dialog.open ||
-      document.pointerLockElement === view ||
-      drawer.contains(document.activeElement)
-    )
-      return;
-    if (e.pointerType === "mouse") {
-      if (hover && !editor) look(e.clientX - hover.x, e.clientY - hover.y);
-      hover = { x: e.clientX, y: e.clientY };
-    }
-    if (drag?.id === e.pointerId) {
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y;
-      drag.dist += Math.abs(dx) + Math.abs(dy);
-      drag.x = e.clientX;
-      drag.y = e.clientY;
-      drag.mouse = e.pointerType === "mouse";
-      if (!drag.mouse && !editor) look(dx, dy);
-    }
-  });
-  listen(document, "mousemove", (e) => {
-    if (!editor && !dialog.open && document.pointerLockElement === view)
-      look(e.movementX, e.movementY);
-  });
-  const lock = $("#free-look");
-  lock.hidden = !view.requestPointerLock;
-  lock.onclick = async () => {
-    try {
-      if (!drawer.hidden) toggleChat(false);
-      await view.requestPointerLock();
-    } catch {
-      toast(t("Mové el mouse para mirar"));
-    }
-  };
-  listen(document, "pointerlockchange", () => {
-    const locked = document.pointerLockElement === view;
-    $("#walk").classList.toggle("locked", locked);
-
-    hover = null;
-  });
-  listen(view, "pointerup", (e) => {
-    if (drag?.id !== e.pointerId) return;
-    if (drag.dist < 6) inspect("point", e);
-    drag = null;
-  });
-  listen(view, "pointercancel", () => (drag = null));
+  listen(window, "resize", look.cancel);
   const movement = [
     "KeyW",
     "KeyS",
@@ -360,7 +340,7 @@ export function enterWalk(
     "ArrowRight",
   ];
   listen(window, "keydown", (e) => {
-    if (dialog.open) return;
+    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Escape" && !drawer.hidden) {
       toggleChat(false);
       return;
@@ -387,18 +367,16 @@ export function enterWalk(
       e.preventDefault();
       keys.add(e.code);
     }
-    if (e.code === "KeyE" && !e.repeat) inspect("nearest");
+    if (e.code === "KeyE" && !e.repeat) inspect();
   });
   listen(window, "keyup", (e) => keys.delete(e.code));
-  listen(window, "blur", () => keys.clear());
-  const joystick = bindJoystick($(".joystick"), listen);
+
   const editButton = $("#edit-installation");
   function closeEditor() {
     editor?.dispose();
     editor = null;
     if (!canMove(camera.position.x, camera.position.z))
       camera.position.set(-1.55 * roomScale, 1.67, 1.95 * roomScale);
-    hover = null;
     editButton.focus();
     invalidate();
   }
@@ -407,12 +385,10 @@ export function enterWalk(
       editButton.disabled = true;
       try {
         if (!drawer.hidden) toggleChat(false);
-        if (document.pointerLockElement === view) document.exitPointerLock();
+        look.release();
         const { editInstallation } = await import("./visual-studio.js");
         if (!live) return;
-        keys.clear();
-        joystick.reset();
-        drag = hover = null;
+
         editor = editInstallation({
           root: $("#walk"),
           view,
@@ -429,12 +405,12 @@ export function enterWalk(
         editButton.disabled = false;
       }
     };
-  $("#inspect").onclick = () => inspect("nearest");
+  $("#inspect").onclick = inspect;
   $("#leave").onclick = exit;
   $("#help").onclick = () =>
     panel(
       t("Cómo recorrer la sala"),
-      `<p>${t("En PC, mové el mouse para mirar y usá WASD para caminar. Podés activar la vista libre para girar sin llegar al borde de la pantalla. Escape libera el cursor. En el celular, usá el joystick izquierdo y mirá arrastrando con el otro pulgar. Tocá una obra para abrirla.")}</p><p>${t("H oculta los controles. T abre el chat si estás en grupo. Usá E para ver una obra cercana.")}</p>`,
+      `<p>${t("En PC, hacé clic en la sala para mirar sin bordes. Esc libera el cursor. Con el cursor libre, arrastrá para girar. Caminá con WASD o las flechas. Apuntá al centro de una obra y hacé clic para abrirla. En el celular, usá el joystick izquierdo para caminar, arrastrá con el otro pulgar para mirar y tocá una obra para abrirla.")}</p><p>${t("H oculta los controles. T abre el chat si estás en grupo. Usá E para ver una obra cercana.")}</p>`,
     );
   $("#visits").onclick = async () => {
     if (socialPending) return;
@@ -508,8 +484,8 @@ export function enterWalk(
           b.innerHTML = icon("mute") + `<span>${t("Música")}</span>`;
           b.setAttribute("aria-pressed", "false");
           b.removeAttribute("aria-label");
-          b.title = t("Caminar en compañía");
-          b.setAttribute("aria-label", t("Activar música"));
+          b.title = t("Activar música");
+          b.setAttribute("aria-label", b.title);
         });
         music.loop = true;
         music.volume = 0.48;
@@ -519,14 +495,14 @@ export function enterWalk(
         b.innerHTML = icon("mute") + `<span>${t("Música")}</span>`;
         b.setAttribute("aria-label", t("Activar música"));
         b.setAttribute("aria-pressed", "false");
-        b.removeAttribute("aria-label");
-        b.title = t("Caminar en compañía");
+        b.title = t("Activar música");
       } else
         try {
           if (!reducedMotion.matches) world.listen?.(music);
           await music.play();
           b.innerHTML = icon("volume") + `<span>${t("Música")}</span>`;
-          b.setAttribute("aria-label", t("Silenciar música"));
+          b.title = t("Silenciar música");
+          b.setAttribute("aria-label", b.title);
           b.setAttribute("aria-pressed", "true");
         } catch {
           toast(t("El navegador no pudo reproducir esta pista."));
@@ -589,6 +565,21 @@ export function enterWalk(
       }
       $("#inspect").hidden =
         !atDoor && (!near || (near.work.type === "video" && !!experience));
+      if (
+        look.locked() &&
+        (dirty ||
+          !drawnPosition.equals(camera.position) ||
+          !drawnRotation.equals(camera.quaternion))
+      ) {
+        const next = atDoor ? doors : targetAt(0, 0);
+        if (next !== aimed) {
+          aimed = next;
+          aim.classList.toggle("active", !!aimed);
+          label.textContent = atDoor
+            ? t("Cambiar sala")
+            : aimed?.work.title || "";
+        }
+      }
       const peersMoved = social?.tick(time, dt);
       const recordMoved =
         !reducedMotion.matches &&
@@ -650,11 +641,17 @@ export function enterWalk(
     toast(t("Se interrumpió el 3D. Podés seguir en modo web."));
   });
   view.focus();
+  if (
+    autoLook &&
+    navigator.userActivation?.isActive !== false &&
+    matchMedia("(any-pointer: fine)").matches
+  )
+    look.capture();
   frame = requestAnimationFrame(draw);
   return () => {
     live = false;
     editor?.dispose();
-    if (document.pointerLockElement === view) document.exitPointerLock();
+    look.release();
     state.abort();
     observer.disconnect();
     cancelAnimationFrame(frame);

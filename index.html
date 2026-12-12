@@ -26,7 +26,7 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./favicon.svg" />
-    <link rel="preload" as="image" href="./art/spotlight.webp" />
+    <link rel="preload" as="image" href="./art/atlas-estratos.webp" />
   </head>
   <body>
     <a class="skip" href="#main"
@@ -81,20 +81,24 @@
     </header>
     <main id="main" class="shell">
       <section class="hero" aria-labelledby="hero-title">
-        <img
-          id="hero-image"
-          fetchpriority="high"
-          src="./art/spotlight.webp"
-          alt="Landsat image of the Paraná River Delta, courtesy of USGS EROS"
-        />
-        <div class="hero-shade"></div>
+        <div class="aura" aria-hidden="true"></div>
+        <div id="atlas" aria-hidden="true">
+          <img
+            id="hero-image"
+            fetchpriority="high"
+            src="./art/atlas-estratos.webp"
+            alt=""
+          />
+        </div>
         <div class="hero-copy">
           <p class="kicker">
             <i></i>
-            <span data-es="EXPOSICIÓN DESTACADA">FEATURED EXHIBITION</span
+            <span id="hero-medium">Photography</span
             ><span id="hero-credit">USGS EROS</span>
           </p>
-          <h1 id="hero-title">Strata <em>of Light</em></h1>
+          <h1 id="hero-title" aria-live="polite" aria-atomic="true">
+            Strata <em>of Light</em>
+          </h1>
           <p id="hero-desc">
             <span
               data-es="El delta del Paraná, el río Colorado y los Andes vistos desde el espacio. Tres paisajes de la colección Earth As Art."
@@ -125,16 +129,27 @@
         >
           <span data-icon="expand"></span>
         </button>
+        <button
+          type="button"
+          class="round"
+          id="motion"
+          aria-label="Pause animation"
+        ></button>
+        <div class="plate">
+          <span id="slide-no"></span>
+          <span id="plate-name"></span>
+        </div>
         <div class="hero-pager">
-          <span id="slide-no">01</span
-          ><button
+          <button
             data-slide="-1"
             class="round"
             aria-label="Previous exhibition"
             data-es-label="Exposición anterior"
           >
-            <span data-icon="back"></span></button
-          ><button
+            <span data-icon="back"></span>
+          </button>
+          <div id="samples"></div>
+          <button
             data-slide="1"
             class="round"
             aria-label="Next exhibition"
