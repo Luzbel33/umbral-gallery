@@ -105,9 +105,10 @@ function lightAtlas(material, room, grain) {
           ${
             room === "estratos"
               ? `
-            float strip = abs(fract((p.z-.34*p.x)*1.85)-.5);
-            float light = smoothstep(-4.,6.,p.x)*(1.-smoothstep(4.8,6.5,abs(p.z-.34*p.x)));
-            diffuseColor.rgb+=vec3(.53,.37,.22)*smoothstep(.015,.1,strip)*light;`
+            float strip = abs(fract((p.z-.52*p.x)*1.36)-.5);
+            float light = smoothstep(-5.,3.,p.x)*(1.-smoothstep(5.3,6.3,abs(p.z-.52*p.x+2.)));
+            diffuseColor.rgb*=.63;
+            diffuseColor.rgb+=vec3(.86,.58,.30)*smoothstep(.05,.16,strip)*light;`
               : ""
           }
         }
@@ -117,7 +118,15 @@ function lightAtlas(material, room, grain) {
           if(!floorPlane && p.z < -8.86) {
             float offset = mod(p.x+2.43,4.86)-2.43;
             float beam = 1.-smoothstep(0.,1.1,length(vec2(offset/(1.25+.25*(5.-p.y)),(p.y-3.1)*.27)));
-            diffuseColor.rgb *= .61+beam*.86;
+            diffuseColor.rgb*=vec3(.45,.49,.55)+vec3(1.04,.88,.75)*beam;
+            // Occlusion from the projecting frame, with a soft downward offset.
+            vec2 border=abs(vec2(offset,p.y-2.51))-vec2(1.81,1.71);
+            diffuseColor.rgb*=.35+.65*smoothstep(0.,.25,max(border.x,border.y));
+          }
+          if(p.y>5.45)diffuseColor.rgb*=.55;
+          if(p.x < -7.7){
+            float window=1.-smoothstep(1.55,1.95,abs(p.y-2.+.28*p.z));
+            diffuseColor.rgb+=vec3(.34,.19,.083)*window*smoothstep(.05,.15,abs(fract(p.z*1.34)-.5));
           }`
             : ""
         }
@@ -125,15 +134,57 @@ function lightAtlas(material, room, grain) {
           room === "orbital"
             ? `
           if (depth<.25 && p.y>.012 && p.y<5.95)
-            diffuseColor.rgb *= vec3(.081,.18,.245);
+            diffuseColor.rgb *= vec3(.044,.115,.195);
+          if(p.y>5.42)diffuseColor.rgb*=vec3(.093,.117,.16);
+          if(floorPlane){
+            float pool=1.-smoothstep(1.6,5.3,length(vec2(p.x*.91,p.z+1.)));
+            diffuseColor.rgb*=vec3(.085,.12,.19)+pool*vec3(.76,.64,.47);
+          }
+          if(p.z< -8.75 && !floorPlane){
+            float wash=max(0.,1.-length(vec2(.14*p.x,.27*(p.y-2.8))));
+            diffuseColor.rgb+=vec3(.09,.29,.31)*wash*wash;
+          }
+          if(p.y>.44 && p.y<.48 && abs(p.x)<1.96 && abs(p.z+1.)<1.38){
+            vec2 foot=(p.xz-vec2(-.13,-.82))*vec2(.84,1.92);
+            diffuseColor.rgb*=1.-.89*exp(-dot(foot,foot)*1.6);
+          }
           if (p.y<.54 && depth>4.) diffuseColor.rgb *= .74;`
             : ""
         }
         ${
           room === "frecuencia"
             ? `
-          if (p.z< -7.) diffuseColor.rgb*=vec3(.52,.72,1.15);
+          if (p.z< -7.){
+            float band=1.-smoothstep(.2,2.94,abs(p.y-3.12));
+            diffuseColor.rgb*=vec3(.2,.38,.78)*(.34+band*.75);
+            diffuseColor.rgb+=vec3(.024,.072,.25)*band*band;
+          }
+          if(floorPlane){
+            vec2 d=max(abs(p.xz-vec2(0.,-4.9))-vec2(1.86,.75),0.);
+            float spill=1.-smoothstep(0.,.95,length(d));
+            diffuseColor.rgb*=.24+.52*smoothstep(0.,.4,spill);
+            diffuseColor.rgb+=vec3(.30,.12,.025)*spill*(1.-spill);
+          }
+          if(p.y>5.2)diffuseColor.rgb*=.29;
           if (p.z> -6.8 && depth>1.2 && p.y>.04) diffuseColor.rgb*=vec3(1.47,1.13,.92);`
+            : ""
+        }
+        ${
+          room === "intervalos"
+            ? `
+          if(floorPlane){
+            float path=1.-smoothstep(1.9,2.7,abs(p.x));
+            float cone=1.-smoothstep(.5,4.,abs(p.x));
+            diffuseColor.rgb*=.23+.48*path;
+            diffuseColor.rgb+=vec3(.13,.045,.02)*cone*max(0.,-p.z*.12);
+            diffuseColor.rgb+=vec3(.085,.027,.008)*(1.-smoothstep(.01,.45,abs(abs(p.x)-2.26)));
+          }
+          if(abs(p.x)>7.18 && p.y>.02){
+            float curtain=1.-smoothstep(0.,1.76,abs(mod(p.z+1.72,3.44)-1.72));
+            diffuseColor.rgb*=.26+.98*curtain*(1.-smoothstep(1.,3.1,abs(p.y-2.)));
+          }
+          if(p.y>5.5)diffuseColor.rgb*=.26;
+        `
             : ""
         }
       `,
@@ -240,18 +291,12 @@ export function fitOut(parent, room, renderer, economical, scale = 1) {
     }
   }
   if (orbit) {
-    const center = new T.Vector3(0, 2.87, -8.62);
-    for (const [radius, width, color] of [
-      [2.54, 0.024, 0xffce8b],
-      [2.68, 0.012, 0xcd965d],
-      [2.73, 0.006, 0xc89758],
-    ]) {
-      const hoop = new T.Mesh(
-        new T.TorusGeometry(radius, width, 8, 160),
-        new T.MeshBasicMaterial({ color, toneMapped: false }),
-      );
-      hoop.position.copy(center);
-      group.add(hoop);
+    // Offset fins form a fan of light behind the bronze without drawing on its silhouette.
+    for (let i = -18; i <= 18; i++) {
+      const y = 2.86 + 1.68 * (1 - Math.abs(i) / 18);
+      const height = 1.48 + 0.073 * Math.abs(i);
+      box(i * 0.174, y, -8.7, 0.103, height, 0.19, 0x1e4549);
+      box(i * 0.174, y - height / 2, -8.6, 0.104, 0.038, 0.04, 0xffbc77);
     }
     for (const side of [-1, 1]) {
       for (let i = 0; i < 34; i++)
@@ -274,6 +319,12 @@ export function fitOut(parent, room, renderer, economical, scale = 1) {
     box(0, 0.099, -1, 3.94, 0.018, 2.79, 0xffd39a);
   }
   if (cinema) {
+    for (const side of [-1, 1])
+      for (let i = -2; i <= 2; i++) {
+        const z = 3.44 * i;
+        box(side * 7.39, 2.28, z, 0.28, 1.26, 0.29, black);
+        box(side * 7.229, 2.28, z, 0.046, 0.99, 0.18, 0xffac66);
+      }
     for (const side of [-1, 1]) {
       for (let i = 0; i < 20; i++)
         box(side * 2.26, 0.018, -7.9 + 0.83 * i, 0.026, 0.016, 0.66, 0xff995b);

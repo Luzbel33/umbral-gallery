@@ -55,22 +55,42 @@ export function showAccount(mode, signedIn, exhibit = false) {
         ? "Recuperar mi cuenta"
         : "Iniciar sesión",
   );
-  const userHint = t("De 3 a 24 letras sin tildes, números o guion bajo.");
+  const userHint = t("3 a 24 letras sin tilde, números o guion bajo.");
   panel(
     title,
-    `<p class="account-intro">${register ? t(exhibit ? "Creá tu cuenta para preparar tu primera exposición." : "Con una cuenta podés guardar salas y participar en el chat. Exponer es opcional.") : recover ? t("Usá el código que guardaste al crear tu cuenta y elegí una contraseña nueva.") : t("Ingresá con el usuario y la contraseña que elegiste.")}</p>
-    <form id="auth-form"><label>${t("Usuario")}<input name="handle" aria-label="${t("Usuario")}" ${register ? 'aria-describedby="handle-hint"' : ""} autocapitalize="none" spellcheck="false" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="luna_sur" title="${userHint}">${register ? `<small id="handle-hint">${userHint}</small>` : ""}</label>
+    `<p class="account-intro">${register ? t(exhibit ? "Creá tu cuenta para preparar tu primera exposición." : "Para escribir, hablar o exponer, elegí un usuario y una contraseña. No hace falta correo.") : recover ? t("Usá el código que guardaste al crear tu cuenta y elegí una contraseña nueva.") : t("Ingresá con el usuario y la contraseña que elegiste.")}</p>
+    <form id="auth-form"><label>${t("Usuario")}<input name="handle" autocorrect="off" aria-label="${t("Usuario")}" ${register ? 'aria-describedby="handle-hint"' : ""} autocapitalize="none" spellcheck="false" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="luna_sur" title="${userHint}">${register ? `<small id="handle-hint">${userHint}</small>` : ""}</label>
     ${recover ? `<label>${t("Código de recuperación")}<input name="backup" required autocomplete="off" spellcheck="false" maxlength="48"></label>` : ""}
     <label>${t(recover ? "Contraseña nueva" : "Contraseña")}<span class="password-field"><input name="password" type="password" autocomplete="${register || recover ? "new-password" : "current-password"}" required ${register || recover ? 'minlength="10"' : ""}><button type="button" class="reveal-password" aria-label="${t("Mostrar contraseña")}" aria-pressed="false">${icon("eye", 19)}</button></span>${register || recover ? `<small>${t("Usá al menos 10 caracteres.")}</small>` : ""}</label>
-    <p class="form-status" role="status"></p><button class="primary" type="submit">${recover ? t("Guardar contraseña") : title} ${icon("arrow", 17)}</button></form>
+    <p class="form-status" role="alert"></p><button class="primary" type="submit">${recover ? t("Guardar contraseña") : title} ${icon("arrow", 17)}</button></form>
     <div class="account-actions"><button class="text-btn switch">${t(register ? "Ya tengo una cuenta" : recover ? "Volver al ingreso" : "Crear una cuenta")}</button>${!register && !recover ? `<button class="text-btn" data-recover>${t("Olvidé mi contraseña")}</button>` : ""}</div>
     ${!register && !recover ? `<details class="legacy-access"><summary>${t("Me registré antes con mi dispositivo")}</summary><button class="secondary" data-passkey>${t("Entrar con mi acceso anterior")}</button></details>` : ""}
-    ${register ? `<a data-nav class="example-link" href="?sala=taller">${t("Ver una sala de ejemplo")} ${icon("external", 15)}</a>` : ""}`,
+    ${register ? `<button type="button" class="guest-visit" data-close>${t("Seguir como visitante")}</button><a data-nav class="example-link" href="?sala=taller">${t("Ver una sala de ejemplo")} ${icon("external", 15)}</a>` : ""}`,
     "account-panel",
   );
   const form = $("#auth-form"),
     status = $(".form-status", form),
     submit = $("[type=submit]", form);
+  for (const input of form.querySelectorAll("input")) {
+    input.addEventListener("invalid", () => {
+      if (input === form.querySelector(":invalid"))
+        status.textContent =
+          input.name === "handle"
+            ? userHint
+            : input.name === "backup"
+              ? t(messages.recovery)
+              : t(
+                  register || recover
+                    ? "Usá al menos 10 caracteres."
+                    : "Ingresá con el usuario y la contraseña que elegiste.",
+                );
+      input.setAttribute("aria-invalid", "true");
+    });
+    input.addEventListener("input", () => {
+      input.removeAttribute("aria-invalid");
+      status.textContent = "";
+    });
+  }
   $(".switch").onclick = () =>
     showAccount(register || recover ? "login" : "register", signedIn, exhibit);
   const recovery = $("[data-recover]");

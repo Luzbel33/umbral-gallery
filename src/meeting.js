@@ -3,7 +3,7 @@ import { client } from "./backend.js";
 import { failure, esc } from "./ui.js";
 import { icon } from "./icons.js";
 import { identity } from "./identity.js";
-export async function joinMeeting(room, position, update, ended) {
+export async function joinMeeting(room, position, update, ended, retrying) {
   const { data: seat, error } = await client.rpc("join_gallery_visit", {
     room_key: room,
   });
@@ -24,7 +24,7 @@ export async function joinMeeting(room, position, update, ended) {
     voice = null,
     failures = 0,
     voiceLoading = false;
-  let peerCount = 1,
+  let peerCount = null,
     revision = "",
     lastPose = "",
     lastActivity = Date.now();
@@ -39,9 +39,13 @@ export async function joinMeeting(room, position, update, ended) {
   }
   function refresh() {
     if (!mount) return;
-    mount.querySelector("[data-count]").textContent =
-      `${t("Grupo")} ${seat.instance} · ${peerCount} ${t("de 6")}${failures ? ` ${t("· Reconectando…")}` : ""}`;
+    mount.querySelector("[data-count]").textContent = failures
+      ? t("Reconectando…")
+      : peerCount === null
+        ? t("Conectando…")
+        : `${t("Grupo")} ${seat.instance} · ${peerCount} ${t("de 6")} ${t("(incluyéndote)")}`;
     const people = mount.querySelector("[data-people]");
+    people.hidden = failures > 0;
     const roster = peers.map((p) => p.id).join(",");
     if (people.dataset.revision !== roster) {
       people.innerHTML = peers
@@ -128,6 +132,8 @@ export async function joinMeeting(room, position, update, ended) {
     } catch {
       if (!closed) {
         failures++;
+        revision = "";
+        retrying?.();
         if (failures >= 4) {
           api.dispose();
           ended();

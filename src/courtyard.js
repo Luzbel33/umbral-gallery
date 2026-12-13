@@ -2,17 +2,24 @@ import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { art } from "./catalog.js";
+import { art, exhibits } from "./catalog.js";
+import { roomDoors } from "./room-doors.js";
 import { surfaceTexture } from "./architecture.js";
 
-export function courtyard(scene, renderer, invalidate, economical = false) {
-  scene.background = new T.Color(0x252b2b);
-  scene.fog = new T.FogExp2(0x313433, 0.016);
+export function courtyard(
+  scene,
+  renderer,
+  invalidate,
+  economical = false,
+  preview = false,
+) {
+  scene.background = new T.Color(0x211d19);
+  scene.fog = new T.FogExp2(0x484443, 0.023);
   const studio = new RoomEnvironment(),
     generator = new T.PMREMGenerator(renderer);
   const environment = generator.fromScene(studio, 0.045);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.34;
+  scene.environmentIntensity = 0.47;
   studio.dispose();
   generator.dispose();
   const texture = new T.TextureLoader().load(
@@ -25,14 +32,14 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   const floorTiles = surfaceTexture(false);
   floorTiles.repeat.set(12, 12);
   const stone = new T.MeshStandardMaterial({
-    color: 0x243c38,
+    color: 0x193235,
     map: texture,
     roughness: 0.62,
     bumpMap: texture,
     bumpScale: 0.035,
   });
   const basalt = new T.MeshStandardMaterial({
-    color: 0x302c2b,
+    color: 0x242427,
     roughness: 0.46,
     metalness: 0.14,
   });
@@ -40,6 +47,30 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   paving.map = floorTiles;
   paving.bumpMap = floorTiles;
   paving.bumpScale = 0.034;
+  // Soften the pool contact and throw light between the brass ribs without
+  // adding a dynamic light for each slat of the clerestory.
+  paving.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 lobbyPoint;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nlobbyPoint=(modelMatrix*vec4(position,1.)).xyz;",
+      );
+    shader.fragmentShader =
+      "varying vec3 lobbyPoint;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      vec2 p=lobbyPoint.xz;
+      float edge=length(p+vec2(0.,.45))-3.09;
+      float stripe=smoothstep(.15,.33,abs(fract((p.y-.37*p.x)*1.27)-.5));
+      float window=smoothstep(-4.,4.,p.x)*(1.-smoothstep(2.,5.,abs(p.y-.37*p.x)));
+      outgoingLight*=.34+.46*smoothstep(0.,.66,edge);
+      outgoingLight+=vec3(.32,.165,.066)*stripe*window;
+      #include <opaque_fragment>
+    `,
+      );
+  };
   const brass = new T.MeshStandardMaterial({
     color: 0xc38b51,
     metalness: 0.85,
@@ -104,7 +135,7 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
     for (let i = 0; i < 25; i++) {
       const z = 7.9 - i * 0.65;
       brassRibs.push([side * 7.8, 4, z, 0.42, 8, 0.13]);
-      if (i % 4 === 0)
+      if (i % 6 === 0)
         lightStrips.push([side * 7.56, 3.7, z, 0.028, 6.8, 0.055]);
     }
     for (let i = 0; i < 18; i++)
@@ -113,27 +144,45 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   for (let i = 0; i < 12; i++) {
     const z = 7 - i * 1.34;
     darkRibs.push([0, 7.8, z, 16, 0.35, 0.13]);
-    lightStrips.push([0, 7.6, z, 12, 0.035, 0.05]);
+    if (i % 3 === 0) lightStrips.push([0, 7.6, z, 11, 0.035, 0.044]);
   }
   batch(brassRibs, brass);
   batch(darkRibs, basalt);
   batch(lightStrips, amber);
-  cylinder(0, 3.85, -8.46, 3.28, 0.14, brass, true);
-  cylinder(0, 3.85, -8.34, 3.11, 0.13, alabaster, true);
+  // A recessed bank of backlit flutes casts a warm vertical rhythm behind the mobile.
+  box(0, 3.8, -8.48, 7.7, 7.6, 0.09, alabaster);
+  batch(
+    Array.from({ length: 33 }, (_, i) => [
+      (i - 16) * 0.24,
+      3.82,
+      -8.28,
+      0.044,
+      7.64,
+      0.32,
+      0,
+      0.56,
+    ]),
+    brass,
+  );
+  box(0, 0.42, -8.14, 7.88, 0.84, 0.83, basalt);
   cylinder(0, 0.14, -0.45, 3.05, 0.28, brass);
-  cylinder(0,0.045,-.45,3.09,.042,amber);
-  cylinder(0,.095,-.45,3.078,.045,basalt);
-  for(const radius of [3.36,3.51]){
-    const halo = new T.Mesh(new T.TorusGeometry(radius,.014,6,128),champagne);
-    halo.position.set(0,3.85,-8.28);
-    scene.add(halo);
+  cylinder(0, 0.045, -0.45, 3.09, 0.042, amber);
+  cylinder(0, 0.095, -0.45, 3.078, 0.045, basalt);
+  const spots = [];
+  for (let i = 0; i < 84; i++) {
+    const a = (i * Math.PI) / 42;
+    spots.push([
+      3.48 * Math.sin(a),
+      0.012,
+      3.48 * Math.cos(a) - 0.45,
+      0.016,
+      0.02,
+      i % 7 === 0 ? 0.38 : 0.12,
+      0,
+      a,
+    ]);
   }
-  const spots=[];
-  for(let i=0; i<84; i++){
-    const a = i*Math.PI/42;
-    spots.push([3.48*Math.sin(a),.012,3.48*Math.cos(a)-.45,.016,.02,i%7===0?.38:.12,0,a]);
-  }
-  batch(spots,champagne);
+  batch(spots, champagne);
   const waterGeometry = new T.CircleGeometry(2.94, 96);
   const water = economical
     ? new T.Mesh(
@@ -187,51 +236,65 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
     bounds.push([x - 0.46, x + 0.46, -0.45 - z - 0.16, -0.45 + z + 0.16]);
   }
   for (const x of [-4.8, 4.8])
-    for (const z of [1, -3.4]) {
+    for (const z of [-1.46]) {
       box(x, 0.26, z, 1.05, 0.52, 2.6, basalt, rounded);
       box(x, 0.59, z, 1.05, 0.22, 2.65, velvet, rounded);
       bounds.push([x - 0.72, x + 0.72, z - 1.53, z + 1.53]);
     }
-  const spine = [];
-  const goldFins = [],
-    paleFins = [];
-  for (let i = 0; i < 120; i++) {
-    const a = (i * Math.PI) / 60;
-    const fin = [
-      2.05 * Math.cos(a),
-      3.23 + 1.58 * Math.sin(a) + 0.28 * Math.sin(2 * a),
-      -0.45 - 0.79 * Math.sin(2 * a + 0.35),
-      0.057,
-      0.62,
-      0.53,
-      0.42 + 1.15 * Math.sin(a + 0.2),
-      0.47 * Math.sin(2 * a),
-      a - 0.24,
-    ];
-    spine.push(new T.Vector3(...fin.slice(0, 3)));
-    (i % 6 < 2 ? paleFins : goldFins).push(fin);
+  // Counterpoint: two interleaved banks of lacquered blades hung on tension cables.
+  const vermilion = new T.MeshStandardMaterial({
+    color: 0xe64316,
+    metalness: 0.54,
+    roughness: 0.29,
+  });
+  const midnight = new T.MeshStandardMaterial({
+    color: 0x114952,
+    metalness: 0.66,
+    roughness: 0.24,
+  });
+  const ropes = [],
+    facets = [],
+    edges = [],
+    backs = [],
+    inlays = [];
+  for (let i = 0; i < 39; i++) {
+    const u = i / 38,
+      a = (u - 0.5) * 2,
+      x = a * 2.52;
+    const crest = Math.sin(5.1 * u - 0.68);
+    const y = 3.45 + crest * 0.88 - 0.5 * Math.sin(9 * u);
+    const height =
+      0.8 + Math.sin(Math.PI * u) * 2.03 + 0.48 * Math.cos(12.2 * u);
+    const z = -1 + Math.sin(6 * u - 1.2) * 0.51;
+    const angle = 1.15 * Math.cos(4 * u) - 0.24;
+    facets.push([x, y, z, 0.1, height, 0.65, 0, angle]);
+    edges.push([x, y - height * 0.5, z, 0.104, 0.045, 0.66, 0, angle]);
+    const high = y + 0.5 * height;
+    ropes.push([x, (high + 7.87) / 2, z, 0.009, 7.87 - high, 0.009]);
+    const yin = 2.45 - 0.83 * crest + 0.4 * Math.cos(6 * u),
+      length = 0.7 + 1.36 * Math.sin(u * Math.PI);
+    const front = 0.36 - Math.sin(6 * u - 1.2) * 0.41;
+    backs.push([x, yin, front, 0.085, length, 0.51, 0, -angle]);
+    inlays.push([x, yin + length * 0.5, front, 0.092, 0.039, 0.52, 0, -angle]);
+    ropes.push([
+      x,
+      (yin - length * 0.5 + 0.29) / 2,
+      front,
+      0.014,
+      yin - length * 0.5 - 0.29,
+      0.014,
+    ]);
   }
-  const rail = new T.TubeGeometry(
-    new T.CatmullRomCurve3(spine, true),
-    120,
-    0.063,
-    8,
-    true,
-  );
-  scene.add(new T.Mesh(rail, brass));
-  // Three tension rods connect the installation to the ceiling structure.
-  for (const a of [0.63, 1.62, 2.5]) {
-    const x = 2.05 * Math.cos(a),
-      z = -0.45 - 0.79 * Math.sin(2 * a + 0.35),
-      y = 3.23 + 1.58 * Math.sin(a) + 0.28 * Math.sin(2 * a);
-    cylinder(x, (7.99 + y) / 2, z, 0.021, 7.99 - y, champagne);
-    cylinder(x, 7.94, z, 0.095, 0.1, brass);
-  }
-  batch(goldFins, brass, economical ? cube : rounded);
-  batch(paleFins, champagne, economical ? cube : rounded);
-  const ambient = new T.HemisphereLight(0xffedc6, 0x699294, 0.54);
-  const sun = new T.DirectionalLight(0xffdcab, 1.85);
-  sun.position.set(-3.5, 7.5, 3.8);
+  batch(ropes, champagne);
+  batch(facets, vermilion);
+  batch(edges, champagne);
+  batch(backs, brass);
+  batch(inlays, midnight);
+  const doors = roomDoors(scene, exhibits, invalidate, preview);
+  bounds.push(...doors.bounds);
+  const ambient = new T.HemisphereLight(0xffedc6, 0x699294, 0.34);
+  const sun = new T.DirectionalLight(0xffdcab, 2.65);
+  sun.position.set(-5.8, 7.4, 3.8);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
     left: -10,
@@ -241,9 +304,9 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
   });
   sun.shadow.mapSize.set(economical ? 512 : 1024, economical ? 512 : 1024);
   sun.shadow.normalBias = 0.025;
-  const cool = new T.PointLight(0x72dfee, 115, 16, 2);
+  const cool = new T.PointLight(0x72dfee, 82, 16, 2);
   cool.position.set(5, 3, -3);
-  const glow = new T.PointLight(0xffac63, 135, 18, 2);
+  const glow = new T.PointLight(0xffac63, 170, 18, 2);
   glow.position.set(-0.6, 3.9, -6);
   scene.add(ambient, sun, cool, glow);
   const portal = new T.Vector3(6.1, 1.4, -7.75);
@@ -255,13 +318,15 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
       if (!economical) water.material.uniforms.waterTime.value = time * 0.001;
     },
     blocks: bounds,
-    targets: [],
+    targets: doors.targets,
     portal,
     dispose() {
       if (economical) water.material.dispose();
       else water.dispose();
       waterGeometry.dispose();
-      rail.dispose();
+      doors.dispose();
+      vermilion.dispose();
+      midnight.dispose();
       texture.dispose();
       floorTiles.dispose();
       environment.dispose();
@@ -280,7 +345,6 @@ export function courtyard(scene, renderer, invalidate, economical = false) {
         m.dispose();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
-        if (o.geometry?.type==="TorusGeometry") o.geometry.dispose();
       });
     },
   };

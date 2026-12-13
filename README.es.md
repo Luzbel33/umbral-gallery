@@ -30,7 +30,7 @@ El piloto admite 100 salas de artistas, incluidos borradores, y cuatro obras por
 
 ### Patio, chat y voz
 
-Cada exposición tiene una figura interactiva. Arrastrá para girarla, tocá para pasar a la siguiente o elegí **Metamorfosis** para ver la mariposa. La portada también funciona sin WebGL.
+El Patio común es el vestíbulo. Elegí **Entrar en grupo** para compartir alias y posición, o **Recorrer a solas**. Ambos funcionan sin registro. Tocá los paneles de las muestras o usá **Salas** (M) para ir a otro espacio o volver al patio. Al cambiar de sala salís del grupo. La visita de las demás personas sigue en el mismo lugar. Si no tenés WebGL, podés recorrer las fichas y entrar al chat desde **Patio**.
 
 La interfaz sigue el idioma principal del navegador. Podés cambiar entre español e inglés con el botón **EN** o **ES** de la cabecera. Al entrar con el mouse se activa la vista libre. **Esc** libera el cursor. Hacé clic en la sala para retomar o arrastrá para girar. Apuntá a una obra y hacé clic para abrirla. En el celular, caminá con el joystick y girá con el otro pulgar. La ficha del artista permite abrir sus obras y enlaces desde el recorrido.
 

@@ -5,8 +5,7 @@ gsap.registerPlugin(ScrollTrigger);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 export function direction(main) {
   const hero = main.querySelector(".hero");
-  let change,
-    reveal,
+  let reveal,
     paused = false;
   const media = gsap.matchMedia();
   let first = true;
@@ -15,56 +14,27 @@ export function direction(main) {
       "(prefers-reduced-motion: no-preference)",
       () => {
         if (hero) {
-          // Keep the room links interactive throughout the opening.
           if (first)
-            gsap
-              .timeline({ defaults: { ease: "expo.out" } })
-              .from(".masthead path", {
-                yPercent: 105,
-                duration: 0.94,
-                stagger: 0.048,
-                clearProps: "transform",
-              })
-              .from(
-                ".plinth",
-                {
-                  yPercent: 15,
-                  rotation: -14,
-                  scale: 0.6,
-                  opacity: 0,
-                  duration: 1.12,
-                  clearProps: "transform,opacity",
-                },
-                0.13,
-              )
-              .from(
-                ".edition-info,.hero-pager,.enter-box",
-                {
-                  y: 24,
-                  opacity: 0,
-                  duration: 0.55,
-                  stagger: 0.065,
-                  clearProps: "transform,opacity",
-                },
-                0.32,
-              );
+            gsap.from(".welcome > *", {
+              y: 22,
+              opacity: 0.84,
+              duration: 0.62,
+              stagger: 0.062,
+              clearProps: "opacity,transform",
+              ease: "power3.out",
+            });
           first = false;
-          gsap
-            .timeline({
-              scrollTrigger: {
-                trigger: hero,
-                start: "top top",
-                end: "bottom top",
-                scrub: 0.45,
-              },
-            })
-            .to(".type-wall", { yPercent: -32, scale: 0.88, ease: "none" }, 0)
-            .to(
-              "#atlas",
-              { rotation: 30, yPercent: 16, scale: 0.68, ease: "none" },
-              0,
-            )
-            .to(".floor-shadow", { scaleX: 0.45, opacity: 0 }, 0);
+          gsap.to("#foyer", {
+            scale: 1.08,
+            yPercent: 7,
+            ease: "none",
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.46,
+            },
+          });
         }
         if (main.querySelector(".artist-invite")) {
           gsap.from(".artist-invite img", {
@@ -139,43 +109,16 @@ export function direction(main) {
   }
   return {
     catalog,
-    step(sign) {
-      change?.revert();
-      if (paused || reduced.matches) return;
-      change = gsap
-        .timeline()
-        .from(".masthead path", {
-          yPercent: sign * 17,
-          clearProps: "transform",
-          stagger: { each: 0.042, from: sign > 0 ? "start" : "end" },
-          duration: 0.65,
-          ease: "power3.out",
-        })
-        .from(
-          ".metadata,#hero-detail,#hero-desc",
-          {
-            y: sign * 14,
-            opacity: 0,
-            stagger: 0.06,
-            duration: 0.5,
-            ease: "power3.out",
-          },
-          0,
-        )
-        .from("#slide-no", { rotationX: 90, duration: 0.32 }, 0);
-    },
     pause(value) {
       paused = value;
       if (paused) {
         media.revert();
-        change?.revert();
         reveal?.revert();
         fade?.progress(1);
       } else run();
     },
     dispose() {
       media.revert();
-      change?.revert();
       reveal?.revert();
       fade?.kill();
       pictures.removeEventListener("pointerover", select);

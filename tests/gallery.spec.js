@@ -96,7 +96,8 @@ test("walk and turn with two thumbs, then release the analog stick", async ({
   test.skip(!isMobile, "This gesture requires a touch viewport.");
   const positions = [];
   await trackPoses(page, positions);
-  await page.goto("./?sala=patio&modo=3d");
+  await page.goto("./?lang=es");
+  await page.locator("#solo").tap();
   const stick = page.getByRole("group", { name: "Joystick de movimiento" });
   await expect(stick).toBeVisible();
   await page.locator("#visits").click();
@@ -132,6 +133,11 @@ test("walk and turn with two thumbs, then release the analog stick", async ({
     .toBe(true);
   await touch("touchEnd", []);
   await expect(stick).not.toHaveClass(/engaged/);
+  await touch("touchStart", [{ x, y, id: 0 }]);
+  await touch("touchMove", [{ x, y: y - 26, id: 0 }]);
+  await page.setViewportSize({ width: 812, height: 375 });
+  await expect(stick).not.toHaveClass(/engaged/);
+  await expect(stick).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Modo web" }).click();
 });
 
@@ -140,8 +146,8 @@ test("discover, filter, save and revisit an exhibition", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Explorar salas" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Exposición siguiente" }).click();
-  await expect(page.locator("#hero-title")).toContainText("Frecuencia");
+  await page.locator("#explore-link").click();
+  await expect(page.locator("#catalog-title")).toBeFocused();
   if (await page.locator("#filters-toggle").isVisible())
     await page.locator("#filters-toggle").click();
   await page.getByRole("button", { name: "Música", exact: true }).click();
@@ -244,7 +250,8 @@ test("the browser language is detected and the visitor's choice survives navigat
       await expect(page.locator("html")).toHaveAttribute("lang", next);
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("lang", next);
-      await page.locator("#hero-detail").click();
+      await page.locator("#explore-link").click();
+      await page.locator(".card-caption h3 a[href*=estratos]").click();
       await expect(page.locator(".artist-profile")).toContainText("USGS EROS");
     } finally {
       await context.close();
@@ -277,8 +284,10 @@ test("entering with a mouse, inspecting a work and returning to the controls", a
   isMobile,
 }) => {
   await page.goto("./?lang=es");
-  if (isMobile) await page.locator("#hero-enter").tap();
-  else await page.locator("#hero-enter").click();
+  await page.locator("#explore-link").click();
+  const entry = page.locator(".card-arrow[href*=estratos]");
+  if (isMobile) await entry.tap();
+  else await entry.click();
   await expect(page.locator("#viewport canvas")).toBeVisible();
   await expect(page.locator(".scene-loading")).toHaveCount(0);
   if (isMobile) {

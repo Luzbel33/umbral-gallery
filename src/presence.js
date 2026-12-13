@@ -75,8 +75,17 @@ export function initPresence() {
     queued = false;
   function paint() {
     const total = counts?.reduce((a, b) => a + b, 0);
-    $("#pulse-count").textContent = total ?? "—";
+    $("#pulse-count").textContent = total ?? "";
+    $("#pulse-count + span").textContent = counts
+      ? t("en 90 s")
+      : t("Actividad");
     button.title = t("Pulso de la galería");
+    button.setAttribute(
+      "aria-label",
+      counts
+        ? t("Navegadores activos en los últimos 90 segundos") + " · " + total
+        : t("Pulso de la galería"),
+    );
     ctx.clearRect(0, 0, 110, 58);
     ctx.strokeStyle = counts ? palette[0] : "#888";
     ctx.lineWidth = 2;
@@ -175,7 +184,7 @@ export function initPresence() {
     panel(
       t("Pulso de la galería"),
       `<canvas id="pulse-map" width="920" height="530" aria-hidden="true"></canvas>
-      <div id="pulse-legend" role="status"></div><p>${t("Cada punto representa un navegador activo en los últimos 90 segundos.")}</p>
+      <div id="pulse-legend" role="status"></div><p>${t("Cada punto representa un navegador activo en los últimos 90 segundos. El grupo del patio muestra quién comparte tu visita.")}</p>
       <a data-nav class="primary" href="?sala=patio">${icon("users")}${t("Ir al patio")}${icon("arrow")}</a>`,
       "pulse-panel",
     );

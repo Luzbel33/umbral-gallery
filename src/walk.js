@@ -13,7 +13,7 @@ import { $, esc, dialog, panel, toast, failure } from "./ui.js";
 import "./walk.css";
 export function enterWalk(
   room,
-  { exit, openPiece, login, canEdit, openFiles, autoLook },
+  { exit, openPiece, login, canEdit, openFiles, autoLook, autoGroup },
 ) {
   const main = $("#main");
   const economical =
@@ -26,10 +26,10 @@ export function enterWalk(
   });
   document.body.classList.add("walking");
   main.innerHTML = `<section id="walk" aria-label="${t("Recorrido 3D de")} ${esc(room.title)}"><div id="viewport" tabindex="0" aria-label="${t("WASD o flechas")}"></div>
-    <div class="walk-top"><button id="leave" class="hud-btn">${icon("back")} <span>${t("Modo web")}</span></button><div class="walk-title"><strong>${esc(room.title)}</strong><small>${esc(room.artist)}</small></div><button class="hud-btn" id="artist-card">${icon(room.id === "patio" ? "headphones" : "user")} <span>${t(room.id === "patio" ? "Música y créditos" : "Artista y redes")}</span></button><button class="hud-btn" id="visits" aria-pressed="false">${icon("users")} <span>${t("Caminar en compañía")}</span></button>
+    <div class="walk-top"><button id="leave" class="hud-btn">${icon("back")} <span>${t("Modo web")}</span></button><div class="walk-title"><strong>${esc(room.title)}</strong><small>${esc(room.id === "patio" ? t("Vestíbulo") : t(room.category))}</small></div><button class="hud-btn" id="artist-card">${icon(room.id === "patio" ? "headphones" : "user")} <span>${t(room.id === "patio" ? "Música y créditos" : "Artista y redes")}</span></button><button class="hud-btn" id="visits" aria-pressed="false">${icon("users")} <output aria-live="polite"></output><span>${t("Caminar en compañía")}</span></button>
     ${room.music ? `<button class="hud-btn" id="sound" aria-label="${t("Activar música")}" aria-pressed="false">${icon("mute")} <span>${t("Música")}</span></button>` : ""}<button class="hud-btn" id="help" aria-label="${t("Controles de movimiento")}">${icon("help")}</button></div>
-    <div class="walk-bottom">${canEdit ? `<button class="hud-btn" id="edit-installation">${icon("palette", 16)} ${t("Editar en 3D")}</button>` : ""}<div class="walk-hint">${icon("move", 15)} ${t("WASD o flechas")} <b>·</b> <span class="look-hint"></span></div><button id="free-look" class="hud-btn">${icon("scan")} <span>${t("Activar vista libre")}</span></button><button id="inspect" class="primary" hidden>${icon("eye")} ${t("Ver obra")}</button></div>
-    <div class="touch-hint">${icon("move", 16)} ${t("Deslizá para mirar")}</div>
+    <div class="walk-bottom">${canEdit ? `<button class="hud-btn" id="edit-installation">${icon("palette", 16)} ${t("Editar en 3D")}</button>` : ""}<div class="walk-hint">${icon("move", 15)} ${t("WASD o flechas")} <b>·</b> <span class="look-hint"></span><b>·</b> M ${t("Salas")}<span class="locked-group"></span></div><button id="free-look" class="hud-btn">${icon("scan")} <span>${t("Activar vista libre")}</span></button><button id="inspect" class="primary" hidden>${icon("eye")} ${t("Ver obra")}</button></div>
+    <div class="touch-hint">${icon("move", 24)} ${t("Deslizá para mirar")}</div>
     <div class="aim" aria-hidden="true"><span></span></div>
     <div class="joystick" role="group" aria-label="${t("Joystick de movimiento")}"><span></span></div>
     </section>`;
@@ -54,7 +54,7 @@ export function enterWalk(
   camera.rotation.order = "YXZ";
   camera.lookAt(0.05, 1.83, -0.8);
   if (room.id === "patio") {
-    camera.position.set(2.8, 1.72, 7.35);
+    camera.position.set(2.2, 1.72, 8.05);
     camera.lookAt(0, 2.74, -1.0);
   }
   const scene = new T.Scene();
@@ -143,6 +143,7 @@ export function enterWalk(
     };
   }
   function present(work) {
+    if (work.destination) return void changeRoom(work.destination);
     if (work.type === "video" && experience) {
       experience.click();
       return;
@@ -151,24 +152,38 @@ export function enterWalk(
   }
   const doors = document.createElement("button");
   doors.className = "hud-btn";
+  doors.id = "doors";
   doors.setAttribute("aria-label", t("Cambiar de sala"));
   doors.innerHTML = icon("compass") + `<span>${t("Salas")}</span>`;
   $("#help").before(doors);
-  const changeRoom = async () => {
+  const changeRoom = async (target) => {
+    look.release();
+    if (!drawer.hidden) toggleChat(false);
     try {
       const { directory } = await import("./directory.js");
-      if (live) directory(room.id);
+      if (live) directory(room, target, !!social);
     } catch (e) {
       toast(failure(e));
     }
   };
-  doors.onclick = changeRoom;
+  doors.onclick = () => changeRoom();
   const chat = document.createElement("button");
   chat.className = "hud-btn";
   chat.id = "chat-toggle";
   chat.innerHTML = icon("chat") + `<span>${t("Charla")}</span><b hidden></b>`;
   chat.hidden = true;
   $("#help").before(chat);
+  const actions = document.createElement("div");
+  actions.className = "walk-actions";
+  for (const button of [
+    $("#visits"),
+    chat,
+    $("#sound"),
+    $("#artist-card"),
+    $("#help"),
+  ])
+    if (button) actions.append(button);
+  $(".walk-top").append(actions);
   const drawer = document.createElement("aside");
   drawer.className = "chat-drawer";
   drawer.hidden = true;
@@ -206,6 +221,8 @@ export function enterWalk(
   function endChat() {
     drawer.hidden = true;
     chat.hidden = true;
+    chat.setAttribute("aria-expanded", "false");
+    badge.hidden = true;
     host.replaceChildren();
   }
   const immersive = document.createElement("button");
@@ -228,7 +245,8 @@ export function enterWalk(
     const name = button.getAttribute("aria-label") || button.textContent.trim();
     if (name) button.title = name;
   }
-  let atDoor = false;
+  let atDoor = false,
+    nearDoor = "";
   const resize = () => {
     fullScale = scale = Math.min(
       maxRatio,
@@ -241,7 +259,10 @@ export function enterWalk(
     renderer.setSize(view.clientWidth, view.clientHeight, false);
     camera.aspect = view.clientWidth / Math.max(view.clientHeight, 1);
     // Keep the main installation framed on narrow phones.
-    camera.fov = 60 + 17 * T.MathUtils.clamp(1 - camera.aspect, 0, 0.7);
+    camera.fov =
+      60 +
+      (room.id === "patio" ? 29 : 19) *
+        T.MathUtils.clamp(1 - camera.aspect, 0, 0.7);
     camera.updateProjectionMatrix();
     editor?.fit();
     invalidate();
@@ -329,6 +350,11 @@ export function enterWalk(
     },
   });
   listen(window, "resize", look.cancel);
+  listen(window, "orientationchange", look.cancel);
+  listen(window, "pagehide", () => {
+    look.release();
+    if (social) void toggleGroup();
+  });
   const movement = [
     "KeyW",
     "KeyS",
@@ -346,6 +372,11 @@ export function enterWalk(
       return;
     }
     if (e.target.closest("input,textarea,select,[contenteditable]")) return;
+    if (e.code === "KeyM" && !editor && !e.repeat) {
+      e.preventDefault();
+      void changeRoom();
+      return;
+    }
     if (e.code === "KeyH" && !editor && !e.repeat) immersive.click();
     if (e.code === "KeyT" && social && !editor && !e.repeat) {
       if ($("#walk").classList.contains("minimal")) immersive.click();
@@ -410,12 +441,26 @@ export function enterWalk(
   $("#help").onclick = () =>
     panel(
       t("Cómo recorrer la sala"),
-      `<p>${t("En PC, hacé clic en la sala para mirar sin bordes. Esc libera el cursor. Con el cursor libre, arrastrá para girar. Caminá con WASD o las flechas. Apuntá al centro de una obra y hacé clic para abrirla. En el celular, usá el joystick izquierdo para caminar, arrastrá con el otro pulgar para mirar y tocá una obra para abrirla.")}</p><p>${t("H oculta los controles. T abre el chat si estás en grupo. Usá E para ver una obra cercana.")}</p>`,
+      `<p>${t("En PC, hacé clic en la sala para mirar sin bordes. Esc libera el cursor. Con el cursor libre, arrastrá para girar. Caminá con WASD o las flechas. Apuntá al centro de una obra y hacé clic para abrirla. En el celular, usá el joystick izquierdo para caminar, arrastrá con el otro pulgar para mirar y tocá una obra para abrirla.")}</p><p>${t("M abre las salas. H oculta los controles. T abre el chat del grupo. E abre una obra o un acceso cercano.")}</p>`,
     );
-  $("#visits").onclick = async () => {
+  const joinButton = $("#visits");
+  const count = $("output", joinButton);
+  const lockedGroup = $(".locked-group");
+  function setGroup(size) {
+    lockedGroup.textContent = size ? " · " + t("Grupo") + " " + size : "";
+    count.textContent = size || "";
+    if (size)
+      joinButton.setAttribute(
+        "aria-label",
+        t("Grupo") + " · " + size + " · " + t("Salir del grupo"),
+      );
+    else joinButton.setAttribute("aria-label", t("Reconectando…"));
+  }
+  async function toggleGroup(automatic = false) {
     if (socialPending) return;
     const b = $("#visits");
     if (social) {
+      setGroup(null);
       social.dispose();
       social = null;
       endChat();
@@ -427,6 +472,7 @@ export function enterWalk(
       return;
     }
     socialPending = true;
+    count.textContent = "…";
     b.disabled = true;
     try {
       const { joinVisitors } = await import("./social.js");
@@ -438,10 +484,14 @@ export function enterWalk(
         scene,
         camera.position,
         () => camera.rotation.y,
-        (m) => {
-          if (live) $("span", b).textContent = m;
+        (size) => {
+          if (!live) return;
+          setGroup(size);
+          $("span", b).textContent = size ? t("En grupo") : t("Reconectando…");
         },
         () => {
+          if (!live) return;
+          setGroup(null);
           social = null;
           endChat();
           invalidate();
@@ -462,9 +512,17 @@ export function enterWalk(
         session.mount(host, login);
         b.title = t("Salir del grupo");
         b.setAttribute("aria-label", b.title);
-        toggleChat(!matchMedia("(pointer:coarse), (max-width:750px)").matches);
+        if (automatic) {
+          host.classList.add("collapsed");
+          chat.setAttribute("aria-expanded", "false");
+        } else
+          toggleChat(
+            !matchMedia("(any-pointer:coarse), (max-width:750px)").matches,
+          );
       }
     } catch (e) {
+      if (!live) return;
+      setGroup(null);
       b.setAttribute("aria-pressed", "false");
       b.removeAttribute("aria-label");
       b.title = t("Caminar en compañía");
@@ -474,7 +532,9 @@ export function enterWalk(
       socialPending = false;
       b.disabled = false;
     }
-  };
+  }
+  joinButton.onclick = () => toggleGroup();
+  if (autoGroup && room.id === "patio") void toggleGroup(true);
   if ($("#sound"))
     $("#sound").onclick = async () => {
       const b = $("#sound");
@@ -557,11 +617,15 @@ export function enterWalk(
         (world.portal.x - p.x) * -Math.sin(a) +
           (world.portal.z - p.z) * -Math.cos(a) >
           0;
-      if (closeToDoor !== atDoor) {
+      const nextDoor = near?.work.destination || "";
+      if (closeToDoor !== atDoor || nearDoor !== nextDoor) {
+        nearDoor = nextDoor;
         atDoor = closeToDoor;
         $("#inspect").innerHTML = atDoor
           ? icon("compass") + ` ${t("Cambiar sala")}`
-          : icon("eye") + ` ${t("Ver obra")}`;
+          : nearDoor
+            ? icon("compass") + " " + esc(near.work.title)
+            : icon("eye") + ` ${t("Ver obra")}`;
       }
       $("#inspect").hidden =
         !atDoor && (!near || (near.work.type === "video" && !!experience));

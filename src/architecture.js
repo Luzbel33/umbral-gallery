@@ -206,8 +206,8 @@ export function furnish(scene, renderer, r, isLive, invalidate, economical) {
     18,
     new T.MeshBasicMaterial({ color: 0xded5c1 }),
   ).castShadow = false;
-  const sun = new T.DirectionalLight(0xffe6c6, 3.8);
-  sun.position.set(14, 6.9, 4);
+  const sun = new T.DirectionalLight(0xffe3bf, 4.4);
+  sun.position.set(14, 8.4, 5);
   sun.target.position.set(-2, 0, -2);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
@@ -221,7 +221,7 @@ export function furnish(scene, renderer, r, isLive, invalidate, economical) {
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.normalBias = 0.035;
   sun.shadow.bias = -0.0004;
-  scene.add(sun, sun.target, new T.HemisphereLight(0xfff2df, 0x65523d, 0.87));
+  scene.add(sun, sun.target, new T.HemisphereLight(0xe6efff, 0x725132, 0.61));
   const blocks = [];
   box(4.1, 0.56, 1.8, 1.1, 0.14, 3.9, slats);
   contactShadow(4.1, 0.012, 1.8, 2.1, 5.4);

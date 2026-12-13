@@ -30,7 +30,7 @@
 }
 .filters .chip {
   border-radius: 2px;
-  min-height: 42px;
+  min-height: 48px;
   font-size: 14px;
 }
 .filters .chip.active {
@@ -162,9 +162,13 @@
   color: var(--accent);
 }
 .room-browser .card-arrow {
-  width: 52px;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  width: 82px;
   height: 52px;
-  border-radius: 50%;
+  border-radius: 5px;
   border-color: #706d66;
 }
 .room-browser .card-arrow:hover {
@@ -380,10 +384,7 @@
   .room-preview {
     aspect-ratio: 0.78;
   }
-  .room-browser .card-arrow {
-    width: 44px;
-    height: 44px;
-  }
+
   .room-browser .card h3 {
     font-size: 30px;
   }
@@ -404,7 +405,7 @@
     margin-bottom: 25px;
   }
   .catalog-actions .filter-toggle {
-    font-size: 12px;
+    font-size: 15px;
     gap: 6px;
     padding-inline: 10px;
   }
@@ -437,7 +438,7 @@
   }
   .room-browser .card p {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: 15px;
     line-height: 1.4;
   }
   .room-browser .card p span {
@@ -457,12 +458,16 @@
     gap: 6px;
   }
   .room-browser .card .bookmark {
-    width: 38px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
   }
   .room-browser .card-arrow {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+  }
+  .room-browser .card-arrow svg {
+    display: none;
   }
   .artist-invite {
     display: block;
@@ -517,13 +522,13 @@
     gap: 5px;
   }
   .room-browser .card h3 {
-    font-size: 19px;
+    font-size: 22px;
   }
   .offer {
     gap: 10px;
   }
   .offer button {
-    font-size: 13px;
+    font-size: 15px;
     gap: 5px;
   }
 }
@@ -539,5 +544,96 @@
 @media (prefers-reduced-motion: reduce) {
   .room-browser * {
     transition: none !important;
+  }
+}
+
+.room-browser .card-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--paper);
+  border-radius: 5px;
+}
+.room-browser .card h3 a {
+  display: inline-block;
+  padding-block: 6px;
+}
+#catalog-title:focus {
+  outline: none;
+}
+@media (max-width: 750px) {
+  .catalog .section-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .catalog .filter-toggle,
+  .filters .chip {
+    font-size: 16px;
+    min-height: 48px;
+  }
+  .room-browser .card {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr) 48px;
+    gap: 4px 12px;
+    min-height: 128px;
+  }
+  .room-browser .card .card-cover {
+    width: 100%;
+    height: 100%;
+    grid-row: 1/3;
+    aspect-ratio: auto;
+  }
+  .room-browser .card-caption {
+    display: contents;
+  }
+  .room-browser .card-caption > div {
+    grid-row: 1/3;
+    grid-column: 2;
+    align-self: center;
+  }
+  .room-browser .card .bookmark {
+    grid-area: 1/3;
+  }
+  .room-browser .card-arrow {
+    grid-area: 2/3;
+  }
+  .room-browser .card h3 {
+    font-size: clamp(23px, 5.5vw, 32px);
+  }
+  .room-browser .card h3 a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+  }
+  .room-browser .card p {
+    margin: 0;
+    font-size: 16px;
+  }
+  .room-browser .card .card-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #main .detail-copy p,
+  .offer button,
+  .artist-invite .offer button {
+    font-size: 17px;
+  }
+  #main .detail .row .primary {
+    min-height: 54px;
+    font-size: 17px;
+  }
+  #main .crumb,
+  #main .by {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  .detail .row button.round {
+    width: 48px;
+    height: 48px;
   }
 }

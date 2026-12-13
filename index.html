@@ -3,7 +3,10 @@
   <head>
     <base href="%BASE_URL%" />
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta name="theme-color" content="#f4f2eb" />
     <title>Umbral — Virtual art gallery</title>
     <meta
@@ -26,7 +29,6 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./favicon.svg" />
-    <link rel="preload" as="image" href="./art/object-estratos.webp" />
   </head>
   <body>
     <a class="skip" href="#main"
@@ -59,7 +61,8 @@
         </nav>
         <button type="button" id="pulse" aria-haspopup="dialog">
           <canvas aria-hidden="true" width="110" height="58"></canvas>
-          <span id="pulse-count">—</span><span data-es="en línea">online</span>
+          <span id="pulse-count"></span
+          ><span data-es="Actividad">Activity</span>
         </button>
         <button
           id="language-switch"
@@ -105,112 +108,54 @@
     </header>
     <main id="main" class="shell">
       <section class="hero" aria-labelledby="hero-title">
-        <div class="type-wall">
-          <svg
-            class="masthead"
-            role="img"
-            aria-label="UMBRAL"
-            viewBox="0 0 1385 264"
-            preserveAspectRatio="none"
-            fill="currentColor"
-            fill-rule="evenodd"
-          >
-            <path
-              d="M0 0H67V156Q67 206 110 206T153 156V0H220V158Q220 264 110 264T0 158Z"
+        <div id="foyer" aria-hidden="true">
+          <picture>
+            <source
+              media="(max-aspect-ratio: 1/1)"
+              srcset="./art/atrium-portrait.webp"
             />
-            <path
-              d="M231 260V0H321L366 148 410 0H500V260H438V100L389 260H341L293 100V260Z"
-            />
-            <path
-              d="M512 0H636Q721 0 721 68Q721 110 682 124Q730 137 730 188Q730 260 643 260H512ZM579 51V103H630Q655 103 655 76Q655 51 630 51ZM579 154V208H636Q662 208 662 181Q662 154 634 154Z"
-            />
-            <path
-              d="M739 260V0H865Q957 0 957 85Q957 143 907 164L961 260H886L838 175H806V260ZM806 54V121H854Q888 121 888 87Q888 54 854 54Z"
-            />
-            <path
-              d="M969 260 1042 0H1122L1202 260H1137L1125 217H1043L1031 260ZM1058 162H1109L1083 61Z"
-            />
-            <path d="M1211 0H1278V202H1385V260H1211Z" />
-          </svg>
+            <img alt="" fetchpriority="high" src="./art/atrium.webp" />
+          </picture>
         </div>
-        <div class="plinth">
-          <div class="floor-shadow"></div>
-          <div id="atlas" aria-hidden="true">
-            <img
-              id="hero-image"
-              fetchpriority="high"
-              src="./art/object-estratos.webp"
-              alt=""
-            />
-          </div>
-        </div>
-        <div class="tools">
-          <button type="button" id="morph">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.55"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 12C8 3 2 2 2 6S2 13 6 13C0 20 9 23 12 15C15 23 24 20 18 13C22 13 22 10 22 6S16 3 12 12ZM12 17V10L10 6M12 10L14 6"
-              />
-            </svg>
-            <span data-es="Metamorfosis">Metamorphosis</span>
-          </button>
-          <button
-            type="button"
-            id="motion"
-            aria-label="Pause animation"
-          ></button>
-        </div>
-        <div class="edition-info">
-          <p class="metadata">
-            <span id="hero-medium">Photography</span><i></i
-            ><span id="hero-credit">USGS EROS</span>
+        <button id="motion" type="button" hidden></button>
+        <div class="welcome">
+          <p class="floor-no">
+            <span data-icon="compass"></span
+            ><span data-es="Vestíbulo de la galería">Gallery lobby</span>
           </p>
-          <a data-nav id="hero-detail" href="./salas/estratos/">
-            <h1 id="hero-title" aria-live="polite" aria-atomic="true">
-              Strata of Light
-            </h1>
-            <span data-icon="external"></span>
-          </a>
-          <p id="hero-desc"></p>
-        </div>
-        <div class="hero-pager">
-          <button
-            data-slide="-1"
-            aria-label="Previous exhibition"
-            data-es-label="Exposición anterior"
+          <h1 id="hero-title" data-es="Patio común">Common atrium</h1>
+          <p
+            class="intro"
+            data-es="Encontrate con otros visitantes o recorré las salas a tu ritmo. No necesitás una cuenta."
           >
-            <span data-icon="back"></span>
-          </button>
-          <div class="dial">
-            <span id="slide-no"></span>
-            <div id="samples"></div>
-            <span>04</span>
+            Meet other visitors or explore the rooms at your own pace. No
+            account needed.
+          </p>
+          <div class="arrival">
+            <a
+              data-nav
+              data-group
+              id="hero-enter"
+              href="?sala=patio&amp;modo=3d"
+              ><span data-icon="users"></span
+              ><span data-es="Entrar en grupo">Join a group</span></a
+            >
+            <a data-nav id="solo" href="?sala=patio&amp;modo=3d"
+              ><span data-es="Recorrer a solas">Visit solo</span
+              ><span data-icon="arrow"></span
+            ></a>
           </div>
-          <button
-            data-slide="1"
-            aria-label="Next exhibition"
-            data-es-label="Exposición siguiente"
+          <p
+            class="privacy"
+            data-es="En grupo se ven tu alias y tu posición en el patio."
           >
-            <span data-icon="arrow"></span>
-          </button>
+            Groups see your alias and position in the atrium.
+          </p>
         </div>
-        <div class="enter-box">
-          <a id="hero-enter" class="primary" href="?sala=estratos&amp;modo=3d"
-            ><span data-es="Entrar en 3D">Enter in 3D</span
-            ><span data-icon="external"></span
-          ></a>
-          <button type="button" id="hero-focus">
-            <span data-icon="expand"></span
-            ><span data-es="Ampliar obra">Enlarge artwork</span>
-          </button>
-        </div>
+        <a id="browse-rooms" href="#salas"
+          ><span data-es="Ver salas">View rooms</span
+          ><span data-icon="down"></span
+        ></a>
       </section>
       <section class="catalog" id="salas" aria-labelledby="catalog-title">
         <div class="section-heading">

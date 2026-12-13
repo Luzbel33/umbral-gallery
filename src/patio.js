@@ -9,9 +9,9 @@ export const patio = {
   artist: t("Comunidad Umbral"),
   category: "Encuentro",
   description: t(
-    "Un atrio para encontrarse entre exposiciones, alrededor de una escultura suspendida.",
+    "Encontrate con otros visitantes o recorré las salas a tu ritmo. No necesitás una cuenta.",
   ),
-  cover: art("patio.webp"),
+  cover: art("atrium.webp"),
   works: [],
   music: recordings.six.url,
   recording: recordings.six,
@@ -20,7 +20,7 @@ export const patio = {
 };
 export async function showPatio(walk, login, user, isCurrent) {
   $("#main").innerHTML =
-    `<a data-nav href="./" class="crumb">${icon("back", 16)} ${t("Explorar salas")}</a><section class="patio-layout"><div class="patio-cover"><img src="${esc(patio.cover)}" alt="${t("Atrio de piedra verde con una escultura de latón suspendida sobre un espejo de agua")}"><div><p class="kicker"><i></i> ${t("PUNTO DE ENCUENTRO")}</p><h1>${t("Patio común")}<span>.</span></h1><button class="secondary" id="patio-walk">${icon("walk")} ${t("Recorrer el patio en 3D")}</button></div></div><section id="patio-chat" class="conversation"><h2>${t("Sumate a la charla")}</h2><p>${t("Entrá a un grupo de hasta seis personas. Podés leer como visitante o ingresar a tu cuenta para escribir y usar la voz.")}</p><button class="primary" id="join-patio">${icon("users")} ${t("Entrar al grupo")}</button><p role="status" class="form-status"></p></section><section class="patio-music"><h2>${t("Escuchar en el patio")}</h2>${credit(patio.recording)}<audio controls loop preload="none" src="${esc(patio.music)}" aria-label="Cylinder Six · Chris Zabriskie"></audio></section></section>`;
+    `<a data-nav href="./#salas" class="crumb">${icon("back", 16)} ${t("Explorar salas")}</a><section class="patio-layout"><div class="patio-cover"><img src="${esc(patio.cover)}" alt="${t("Instalación de laca y latón sobre un espejo de agua")}"><div><p class="kicker"><i></i> ${t("Vestíbulo de la galería")}</p><h1>${t("Patio común")}<span>.</span></h1><div class="patio-actions"><a class="primary" data-nav data-group href="?sala=patio&amp;modo=3d">${icon("users")} ${t("Entrar en grupo")}</a><button class="secondary" id="patio-walk">${icon("walk")} ${t("Recorrer a solas")}</button></div><p>${t("En grupo se ven tu alias y tu posición en el patio.")}</p></div></div><section id="patio-chat" class="conversation"><h2>${t("Chat sin 3D")}</h2><p>${t("Entrá a un grupo de hasta seis personas. Podés leer como visitante o ingresar a tu cuenta para escribir y usar la voz.")}</p><button class="primary" id="join-patio">${icon("users")} ${t("Entrar al grupo")}</button><p role="status" class="form-status"></p></section><section class="patio-music"><h2>${t("Escuchar en el patio")}</h2>${credit(patio.recording)}<audio controls loop preload="none" src="${esc(patio.music)}" aria-label="Cylinder Six · Chris Zabriskie"></audio></section></section>`;
   $("#patio-walk").onclick = walk;
   let meeting = null,
     closed = false;

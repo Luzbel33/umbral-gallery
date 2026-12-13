@@ -117,7 +117,7 @@ dialog details p {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 20%, #15180fdc 100%);
+  background: linear-gradient(transparent 15%, #100e0ce8 82%);
 }
 .patio-cover img {
   position: absolute;
@@ -390,4 +390,78 @@ fieldset.studio-links {
 }
 .speak:disabled {
   cursor: default;
+}
+
+.patio-cover {
+  min-height: 510px;
+}
+.patio-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.patio-actions :is(a, button),
+.conversation .primary {
+  font-size: 17px;
+  min-height: 52px;
+}
+.patio-cover > div > p:last-child {
+  line-height: 1.4;
+  margin-top: 14px;
+  font-size: 16px;
+}
+.patio-actions .secondary {
+  background: #161614c9;
+}
+#patio-chat p,
+.conversation-heading [data-count],
+.conversation [data-people] span,
+.conversation .text-btn {
+  font-size: 16px;
+}
+#patio-chat .text-btn,
+.voice-controls button,
+.conversation .chat-form input,
+.conversation .chat-form .primary {
+  min-height: 48px;
+}
+#panel,
+.chat-drawer {
+  overscroll-behavior: contain;
+}
+#panel .panel-heading [data-close] {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+#panel {
+  max-height: calc(
+    100dvh - max(16px, env(safe-area-inset-top)) -
+      max(16px, env(safe-area-inset-bottom))
+  );
+}
+#panel .panel-heading h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 750px) {
+  .patio-cover {
+    min-height: 475px;
+  }
+  .patio-cover > div {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+  }
+  .patio-actions :is(a, button) {
+    width: 100%;
+  }
+  .patio-music audio {
+    max-width: 100%;
+  }
+  .conversation input,
+  .conversation button,
+  .conversation p,
+  #panel p {
+    font-size: 16px;
+  }
 }

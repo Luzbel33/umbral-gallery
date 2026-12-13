@@ -11,7 +11,7 @@ import "./exhibitions.css";
 import "./showcase.css";
 import "./collection.css";
 import { initPresence } from "./presence.js";
-import { art, exhibits, categories } from "./catalog.js";
+import { exhibits, categories } from "./catalog.js";
 import { icon, categoryIcon } from "./icons.js";
 import { rooms, publicRoom } from "./public-gallery.js";
 import { projectUrl } from "./config.js";
@@ -60,16 +60,14 @@ try {
     .filter((x) => typeof x === "string")
     .slice(0, 100);
 } catch {}
-let slide = 0,
-  category = "",
+let category = "",
   cursor = null,
   offset = 0,
   version = 0,
   user = null,
   current = null,
-  atlas = null,
+  foyer = null,
   choreography = null,
-  butterfly = false,
   walk = null,
   lastURL = location.href;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -88,7 +86,10 @@ const href = (id, walking = false) =>
       (walking ? "&modo=3d" : "");
 function navigate(url, event) {
   history.pushState({}, "", url);
-  return route(event?.pointerType === "mouse");
+  return route(
+    event?.pointerType === "mouse",
+    !!event?.target?.closest?.("[data-group]"),
+  );
 }
 let favoriteOwner = null,
   favoriteRequest = Promise.resolve(true);
@@ -194,121 +195,45 @@ function bookmark(r) {
   return `<button data-save="${esc(r.id)}" aria-label="${active ? t("Quitar de guardadas") : t("Guardar sala")}" aria-pressed="${active}" class="round bookmark ${active ? "selected" : ""}">${icon("bookmark", 17)}</button>`;
 }
 function card(r) {
-  return `<article class="card"><a data-nav href="${href(r.id)}" class="card-cover" aria-label="${t("Abrir")} ${esc(r.title)}">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" decoding="async">` : fallback(r)}<span class="tag">${icon(categoryIcon[r.category], 14)}${esc(t(r.category))}</span></a>${bookmark(r)}<div class="card-caption"><div><h3><a data-nav href="${href(r.id)}">${esc(r.title)}</a></h3><p>${esc(r.artist)}<span>${esc(t(r.category))}</span></p></div><a aria-label="${t("Entrar a")} ${esc(r.title)}" class="card-arrow" data-nav href="${href(r.id, true)}">${icon("box", 18)}</a></div></article>`;
+  return `<article class="card"><a data-nav href="${href(r.id)}" class="card-cover" aria-label="${t("Abrir")} ${esc(r.title)}">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" decoding="async">` : fallback(r)}<span class="tag">${icon(categoryIcon[r.category], 14)}${esc(t(r.category))}</span></a>${bookmark(r)}<div class="card-caption"><div><h3><a data-nav href="${href(r.id)}">${esc(r.title)}</a></h3><p>${esc(r.artist)}<span>${esc(t(r.category))}</span></p></div><a aria-label="${t("Entrar a")} ${esc(r.title)}" class="card-arrow" data-nav href="${href(r.id, true)}">${icon("box", 18)}<span>3D</span></a></div></article>`;
 }
-const featured = [exhibits[3], exhibits[1], exhibits[0], exhibits[2]];
-const notes = [
-  "Desde arriba, el Paraná parece un árbol. Seguí sus ramas hasta el Río de la Plata.",
-  "Tomá asiento frente al tocadiscos. Chris Zabriskie lleva el pulso al piano.",
-  "Dale la vuelta al bronce. En cada pliegue aparece otra escultura.",
-  "Se apagan las luces. Una cinta roja se pliega y vuelve a empezar.",
-];
-function setSlide(n) {
-  const previous = slide;
-  slide = (n + featured.length) % featured.length;
-  const r = featured[slide];
-  $("#hero-image").src = art(
-    (butterfly ? "atlas-" : "object-") + r.id + ".webp",
-  );
-  $(".hero").dataset.slide = r.id;
-  $("#hero-focus").onclick = () => openPiece(r.works[0]);
-  $("#hero-focus").hidden = r.works[0].type !== "image";
-  $("#hero-medium").textContent = t(r.category);
-  atlas?.set(slide);
-  $("#hero-title").textContent = r.title;
-  $("#hero-desc").textContent = t(notes[slide]);
-  $("#hero-enter").href = href(r.id, true);
-  $("#hero-detail").href = href(r.id);
-  $("#hero-credit").textContent = r.artist;
-  $("#slide-no").textContent = String(slide + 1).padStart(2, "0");
-  for (const button of document.querySelectorAll("[data-show]"))
-    button.setAttribute(
-      "aria-pressed",
-      String(Number(button.dataset.show) === slide),
+async function showFoyer() {
+  const host = $("#foyer"),
+    motion = $("#motion");
+  // Low-memory devices can spend their GPU budget on the actual visit.
+  if (
+    navigator.connection?.saveData ||
+    (navigator.deviceMemory || 8) <= 4 ||
+    !window.WebGL2RenderingContext
+  )
+    return;
+  try {
+    // Paint the links and still first. Initial shader compilation can take
+    // several frames on mobile, and a quick visitor might already be inside.
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
-  if (previous !== slide) choreography?.step(Math.sign(n - previous));
-}
-
-function showFeatured() {
-  const host = $("#atlas");
-  const motion = $("#motion");
-  function motionLabel(paused) {
-    motion.title = t(paused ? "Reanudar animación" : "Pausar animación");
-    motion.setAttribute("aria-label", motion.title);
-    motion.setAttribute("aria-pressed", String(paused));
-    motion.innerHTML = icon(paused ? "play" : "pause", 16);
-    motion.onclick = () => {
-      atlas?.pause(!paused);
-      choreography?.pause(!paused);
-      motionLabel(!paused);
-    };
-  }
-  motionLabel(false);
-  $("#samples").innerHTML = featured
-    .map(
-      (r, i) =>
-        `<button type="button" data-show="${i}" aria-label="${esc(r.title)}" title="${esc(r.title)}"><span></span></button>`,
-    )
-    .join("");
-  const step = (delta) => setSlide(slide + delta);
-  $(".hero").onkeydown = (event) => {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      step(event.key === "ArrowRight" ? 1 : -1);
+    if (!host.isConnected) return;
+    const { entrance } = await import("./foyer.js");
+    if (!host.isConnected) return;
+    function setPaused(value) {
+      motion.title = t(value ? "Reanudar animación" : "Pausar animación");
+      motion.setAttribute("aria-label", motion.title);
+      motion.setAttribute("aria-pressed", String(value));
+      motion.innerHTML = icon(value ? "play" : "pause", 22);
+      motion.onclick = () => {
+        foyer?.pause(!value);
+        choreography?.pause(!value);
+        setPaused(!value);
+      };
     }
-  };
-  // Both the poster and the WebGL view support the same tap and swipe gestures.
-  let start;
-  host.onpointerdown = (event) => {
-    if (event.button !== 0 || !event.isPrimary) return;
-    start = { x: event.clientX, y: event.clientY, id: event.pointerId };
-    host.setPointerCapture(event.pointerId);
-  };
-  host.onpointerup = (event) => {
-    if (event.pointerId !== start?.id) return;
-    const dx = event.clientX - start.x,
-      dy = event.clientY - start.y;
-    start = null;
-    if (
-      event.pointerType === "touch" &&
-      Math.abs(dx) > Math.max(52, Math.abs(dy) * 1.6)
-    )
-      step(-Math.sign(dx));
-    else if (Math.hypot(dx, dy) < 7) step(1);
-  };
-  host.onlostpointercapture = () => {
-    start = null;
-  };
-  const morph = $("#morph");
-  let generation = 0;
-  async function install() {
-    const id = ++generation;
-    atlas?.dispose();
-    atlas = null;
-    morph.setAttribute("aria-pressed", String(butterfly));
-    $(".hero").classList.toggle("butterfly", butterfly);
-    setSlide(slide);
-    if (navigator.connection?.saveData || !window.WebGL2RenderingContext)
-      return;
-    try {
-      const init = butterfly
-        ? (await import("./atlas.js")).createAtlas
-        : (await import("./edition.js")).createEdition;
-      if (!host.isConnected || id !== generation) return;
-      const scene = await init(host);
-      if (!host.isConnected || id !== generation) return scene?.dispose();
-      atlas = scene;
-      atlas.set(slide);
-      if (motion.getAttribute("aria-pressed") === "true") atlas.pause(true);
-    } catch (error) {
-      console.warn("Umbral is using static exhibition covers.", error);
-    }
+    setPaused(false);
+    foyer = entrance(host, () => {
+      motion.hidden = false;
+    });
+  } catch {
+    motion.hidden = true;
   }
-  morph.onclick = () => {
-    butterfly = !butterfly;
-    void install();
-  };
-  void install();
 }
 async function catalog(more = false) {
   const ticket = ++version;
@@ -385,15 +310,15 @@ async function resolveRoom(id) {
   }
   return publicRoom(id);
 }
-async function route(autoLook = false) {
+async function route(autoLook = false, autoGroup = false) {
   const ticket = ++version;
   const prior = new URL(lastURL);
   lastURL = location.href;
   presenceChanged();
   choreography?.dispose();
   choreography = null;
-  atlas?.dispose();
-  atlas = null;
+  foyer?.dispose();
+  foyer = null;
   walk?.();
   walk = null;
   current = null;
@@ -403,9 +328,17 @@ async function route(autoLook = false) {
     id = p.get("sala"),
     savedView = p.get("vista") === "guardadas";
   document.body.classList.toggle("index-view", !id && !p.has("guia"));
-  $("#explore-link").classList.toggle("current", !savedView && id !== "patio");
+  $("#explore-link").classList.toggle(
+    "current",
+    !savedView && !p.has("guia") && !!id && id !== "patio",
+  );
   $("#patio-link").classList.toggle("current", id === "patio");
   $("#saved-link").classList.toggle("current", savedView);
+  for (const link of document.querySelectorAll(".top-inner nav a")) {
+    if (link.classList.contains("current"))
+      link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
   document.title = t("Umbral — Galería de arte virtual");
   document.querySelector('meta[name="description"]').content = t(
     "Explorá arte, música, modelos 3D y proyectos de programación. Visitá el patio o creá una sala gratuita en Umbral desde tu navegador.",
@@ -421,12 +354,13 @@ async function route(autoLook = false) {
   if (!id) {
     $("#main").innerHTML = homeHTML;
     if (prior.searchParams.get("vista") !== p.get("vista")) category = "";
+    $("#catalog-title").tabIndex = -1;
     if (savedView) {
       $(".hero").remove();
       $(".artist-invite").remove();
       $("#catalog-title").textContent = t("Salas guardadas");
     } else {
-      showFeatured();
+      void showFoyer();
     }
     choreography = direction($("#main"));
     $("#more").onclick = () => catalog(true);
@@ -456,6 +390,7 @@ async function route(autoLook = false) {
         if (ticket !== version) return;
         walk = enterWalk(r, {
           autoLook: autoLook === true,
+          autoGroup,
           exit: () => navigate(href(id)),
           openPiece,
           canEdit: r.demo || r.id === user?.id,
@@ -570,14 +505,15 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (
-    n.matches("[data-nav],.brand,#explore-link,#saved-link,#hero-enter") &&
+    n.matches("[data-nav],.brand,#explore-link,#saved-link,#browse-rooms") &&
     !e.ctrlKey &&
     !e.metaKey &&
     !e.shiftKey &&
     !e.altKey
   ) {
     e.preventDefault();
-    if (n.id === "explore-link" && $(".hero")) {
+    if ((n.id === "explore-link" || n.id === "browse-rooms") && $(".hero")) {
+      $("#catalog-title").focus({ preventScroll: true });
       $("#salas").scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "instant"
@@ -602,9 +538,6 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (n.hasAttribute("data-close")) dialog.close();
-  else if (n.hasAttribute("data-show")) setSlide(Number(n.dataset.show));
-  else if (n.hasAttribute("data-slide"))
-    setSlide(slide + Number(n.dataset.slide));
   else if (n.hasAttribute("data-save")) storeSaved(n.dataset.save);
   else if (n.hasAttribute("data-category")) {
     category = n.dataset.category;

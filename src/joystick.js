@@ -18,7 +18,10 @@ export function bindJoystick(element, listen) {
     stick.style.transform = `translate(${x * visual}px, ${y * visual}px)`;
   }
   function reset() {
+    const id = pointer;
     pointer = null;
+    if (id !== null && element.hasPointerCapture(id))
+      element.releasePointerCapture(id);
     axis.x = axis.y = 0;
     element.classList.remove("engaged");
     stick.style.removeProperty("transform");
@@ -29,7 +32,7 @@ export function bindJoystick(element, listen) {
     const rect = element.getBoundingClientRect();
     centerX = rect.left + rect.width / 2;
     centerY = rect.top + rect.height / 2;
-    radius = (rect.width - stick.offsetWidth) / 2;
+    radius = Math.max(1, (rect.width - stick.offsetWidth) / 2);
     pointer = event.pointerId;
     element.setPointerCapture(pointer);
     element.classList.add("engaged");

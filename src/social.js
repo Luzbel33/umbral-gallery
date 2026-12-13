@@ -1,4 +1,3 @@
-import { t } from "./i18n.js";
 import { joinMeeting } from "./meeting.js";
 import { visitor } from "./avatar.js";
 
@@ -37,7 +36,8 @@ export async function joinVisitors(
         );
       if (!free(position.x, position.z)) {
         for (let i = 0; i < 12; i++) {
-          const a = (i * Math.PI) / 6 + yaw();
+          // Look for a visible spot in front of the entrance before trying the sides.
+          const a = Math.PI + (i * Math.PI) / 6 + yaw();
           const x = position.x + 2 * Math.sin(a),
             z = position.z + 2 * Math.cos(a);
           if (free(x, z) && canMove(x, z)) {
@@ -60,7 +60,7 @@ export async function joinVisitors(
       avatar.to.set(peer.x * roomScale, 0, peer.z * roomScale);
       avatar.yaw = peer.a;
     }
-    onStatus(t("En compañía ·") + " " + count);
+    onStatus(count);
   }
   const meeting = await joinMeeting(
     room,
@@ -74,6 +74,7 @@ export async function joinVisitors(
       clear();
       onEnd();
     },
+    () => onStatus(null),
   );
   return {
     ...meeting,

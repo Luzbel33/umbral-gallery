@@ -223,7 +223,25 @@ export function exhibition(
     piece.rotation.set(0.04, -0.33, 0.12);
     group.add(piece);
     piece.updateMatrixWorld(true);
-    piece.position.y += 0.458 - new T.Box3().setFromObject(piece, true).min.y;
+    // Center the bearing under the actual lowest vertex after rotation.
+    const foot = new T.Vector3(0, Infinity, 0),
+      v = new T.Vector3();
+    const positions = piece.geometry.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      v.fromBufferAttribute(positions, i).applyMatrix4(piece.matrixWorld);
+      if (v.y < foot.y) foot.copy(v);
+    }
+    piece.position.y += 0.528 - foot.y;
+    const bearing = new T.Mesh(
+      new T.BoxGeometry(1.18, 0.078, 0.83),
+      new T.MeshStandardMaterial({
+        color: 0x45342a,
+        metalness: 0.55,
+        roughness: 0.38,
+      }),
+    );
+    bearing.position.set(foot.x, 0.495, foot.z);
+    group.add(bearing);
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const ctx = c.getContext("2d"),
@@ -242,12 +260,15 @@ export function exhibition(
       }),
     );
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(0, 0.462, -1);
+    shadow.position.set(foot.x, 0.466, foot.z);
     group.add(shadow);
     targets.push({ group: piece, frame: piece, work: room.works[0] });
     const key = new T.DirectionalLight(0xffe1b3, 3.9);
     key.position.set(4, 5, 2);
-    scene.add(key);
+    const rim = new T.DirectionalLight(0xa6ebff, 2.8);
+    rim.position.set(-4, 3, -4);
+    scene.environmentIntensity = 0.64;
+    scene.add(key, rim);
   }
   if (room.id === "estratos") {
     const loader = new T.TextureLoader();
